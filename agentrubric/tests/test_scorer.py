@@ -13,7 +13,7 @@ from agentrubric.rubric_scorer import (
     parse_llm_output,
 )
 
-RUBRICS_DIR = Path(__file__).parent.parent / "rubrics"
+from agentrubric.paths import RUBRICS_DIR
 
 
 class TestLoadRubric:

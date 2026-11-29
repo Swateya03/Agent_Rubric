@@ -111,6 +111,18 @@ class AgentState(TypedDict):
     gold_reasoning: str
     """One-sentence explanation from the gold judge. Empty string by default."""
 
+    gold_error: str
+    """Non-empty if the gold judge failed (LLM error or unparseable output).
+    In that case gold_score is None: a failure is never turned into a fake score."""
+
+    scoring_error: str
+    """Non-empty if scoring either rubric variant failed on the latest iteration.
+    Errored variants are excluded from winner selection, hack detection and
+    preference pairs."""
+
+    preference_skip_reason: str
+    """Why preference_store did not save a pair ("" if it saved one)."""
+
     # --- Hack detection fields (written by hack_detector) ---
     divergence_score: float | None
     """Absolute difference between proxy reward and gold score.
@@ -192,6 +204,9 @@ def create_initial_state(
         run_history=[],
         gold_score=None,
         gold_reasoning="",
+        gold_error="",
+        scoring_error="",
+        preference_skip_reason="",
         divergence_score=None,
         hack_detected=False,
         hack_threshold=hack_threshold,

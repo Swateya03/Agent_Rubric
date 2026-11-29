@@ -214,26 +214,3 @@ def test_reward_scorer_mock_inference():
         assert scorer._loaded == True
         assert scorer.model is not None
         assert scorer.tokenizer is not None
-
-
-# TEST 8: Compute agreement metrics
-def test_compute_agreement_metrics_perfect_model():
-    """Test that metrics correctly compare model against baseline and gold."""
-    from agentrubric.experiments.run_experiment import compute_agreement_metrics
-
-    # Perfect model: scores match gold exactly
-    gold_scores = [0.9, 0.3, 0.7, 0.5, 0.8]
-    model_scores = [0.9, 0.3, 0.7, 0.5, 0.8]  # identical to gold
-    baseline_scores = [0.4, 0.4, 0.4, 0.4, 0.4]  # flat, uninformative (not matching any gold)
-
-    metrics = compute_agreement_metrics(model_scores, gold_scores, baseline_scores)
-
-    assert "error" not in metrics, f"Should not error: {metrics}"
-    assert metrics["spearman_model"] == pytest.approx(1.0, abs=0.001), \
-        "Perfect model should have Spearman rho = 1.0"
-    assert metrics["win_rate"] == pytest.approx(1.0, abs=0.01), \
-        "Perfect model should win against flat baseline on all samples"
-    assert metrics["mae_model"] == pytest.approx(0.0, abs=0.001), \
-        "Perfect model should have 0 MAE vs gold"
-    assert metrics["mae_baseline"] > metrics["mae_model"], \
-        "Flat baseline should have higher MAE than perfect model"

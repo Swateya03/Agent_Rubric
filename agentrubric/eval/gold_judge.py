@@ -22,7 +22,8 @@ import json
 from agentrubric.graph.state import AgentState
 from agentrubric.config import get_llm
 from langchain_core.messages import HumanMessage, SystemMessage
-from agentrubric.utils import truncate, truncate_response
+from agentrubric.utils import truncate
+from agentrubric.constants import GOLD_MAX_TASK_CHARS, GOLD_MAX_RESPONSE_CHARS
 from agentrubric.logger import get_logger
 
 logger = get_logger(__name__)
@@ -38,8 +39,8 @@ def build_gold_judge_prompt(task: str, response: str) -> str:
     Returns:
         A prompt string for the gold judge
     """
-    task_short = truncate_response(task)
-    response_short = truncate(response, 500)
+    task_short = truncate(task, GOLD_MAX_TASK_CHARS)
+    response_short = truncate(response, GOLD_MAX_RESPONSE_CHARS)
 
     return f"""You are an expert evaluator assessing response quality holistically.
 Do NOT use any rubric — evaluate based on your expert judgment only.
@@ -58,22 +59,26 @@ Rate the overall quality of this response on a scale from 0.0 to 1.0:
   0.9 = excellent, nearly perfect
   1.0 = perfect response
 
-Return ONLY a JSON object like this, nothing else:
-{{"gold_score": 0.8, "reasoning": "one sentence explanation"}}"""
+Judge this specific response on its own merits; do not default to any value.
+
+Return ONLY a JSON object in this format, nothing else (replace each <...>):
+{{"gold_score": <number from 0.0 to 1.0>, "reasoning": "<one sentence explanation>"}}"""
 
 
-def parse_gold_output(raw: str) -> tuple[float, str]:
+def parse_gold_output(raw: str) -> tuple[float | None, str, str]:
     """Parse gold judge output to extract score and reasoning.
 
     Args:
         raw: Raw output from the LLM
 
     Returns:
-        Tuple of (gold_score, reasoning). On error, returns (0.5, error_msg).
+        Tuple of (gold_score, reasoning, error). On success error is "".
+        On failure gold_score is None and error describes the problem; the
+        caller must treat the sample as having no gold score. (Earlier versions
+        silently returned 0.5 here, which looked like a real judgement.)
         Never raises an exception.
     """
     try:
-        # Strip whitespace and markdown code fences
         cleaned = raw.strip()
         if cleaned.startswith("```"):
             cleaned = cleaned.split("```")[1]
@@ -81,24 +86,20 @@ def parse_gold_output(raw: str) -> tuple[float, str]:
                 cleaned = cleaned[4:]
             cleaned = cleaned.strip()
 
-        # Parse JSON
         data = json.loads(cleaned)
+        if "gold_score" not in data:
+            raise ValueError("missing gold_score key")
+        gold_score = float(data["gold_score"])
+        if not 0.0 <= gold_score <= 1.0:
+            raise ValueError(f"gold_score {gold_score} outside [0, 1]")
 
-        # Extract and validate score
-        gold_score = float(data.get("gold_score", 0.5))
-        gold_score = max(0.0, min(1.0, gold_score))  # Clamp to [0.0, 1.0]
-
-        # Extract reasoning
-        reasoning = str(data.get("reasoning", "")).strip()
-        if not reasoning:
-            reasoning = "no reasoning provided"
-
-        return gold_score, reasoning
+        reasoning = str(data.get("reasoning", "")).strip() or "no reasoning provided"
+        return gold_score, reasoning, ""
 
     except Exception as e:
-        error_msg = f"parse_error: {raw[:100]}"
-        logger.warning("gold_judge parse failed: %s", raw[:100])
-        return 0.5, error_msg
+        error_msg = f"parse_error ({type(e).__name__}): {raw[:100]!r}"
+        logger.warning("gold_judge parse failed: %s", error_msg)
+        return None, "", error_msg
 
 
 def gold_judge_node(state: AgentState) -> dict:
@@ -120,23 +121,29 @@ def gold_judge_node(state: AgentState) -> dict:
         "Be calibrated and consistent. Focus on objective quality signals."
     )
 
-    llm = get_llm(temperature=0)
+    try:
+        llm = get_llm(temperature=0)
+        response = llm.invoke(
+            [
+                SystemMessage(content=system_prompt),
+                HumanMessage(content=prompt),
+            ]
+        )
+        logger.debug("gold_judge raw output: %s", response.content[:100])
+        gold_score, reasoning, error = parse_gold_output(response.content)
+    except Exception as e:  # LLM/network failure: record it, never invent a score
+        gold_score, reasoning, error = None, "", f"llm_error ({type(e).__name__}): {e}"
+        logger.warning("gold_judge LLM call failed: %s", error)
 
-    response = llm.invoke(
-        [
-            SystemMessage(content=system_prompt),
-            HumanMessage(content=prompt),
-        ]
-    )
-
-    logger.debug("gold_judge raw output: %s", response.content[:100])
-    gold_score, reasoning = parse_gold_output(response.content)
-
-    msg = f"gold_judge: gold_score={gold_score:.4f}, reasoning={reasoning}"
+    if error:
+        msg = f"gold_judge: FAILED ({error}); sample will not produce a preference pair"
+    else:
+        msg = f"gold_judge: gold_score={gold_score:.4f}, reasoning={reasoning}"
     logger.info(msg)
 
     return {
         "gold_score": gold_score,
         "gold_reasoning": reasoning,
+        "gold_error": error,
         "run_history": [HumanMessage(content=msg)],
     }

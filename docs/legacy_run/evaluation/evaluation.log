@@ -1,0 +1,76 @@
+python : [transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+At line:1 char:78
++ ... ic_phase0"; python -m agentrubric.experiments.run_experiment 2>&1 | T ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([transformers] ...dtype` instead!:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits 
+and faster downloads.
+Loaded 8 eval samples.
+Loading reward model from: checkpoints/final
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<04:43,  1.19it/s]
+Loading weights:  43%|####3     | 147/338 [00:00<00:00, 208.42it/s]
+Loading weights:  66%|######5   | 222/338 [00:01<00:00, 151.42it/s]
+Loading weights:  79%|#######9  | 268/338 [00:02<00:00, 86.42it/s] 
+Loading weights:  88%|########8 | 298/338 [00:03<00:00, 91.55it/s]
+Loading weights:  95%|#########4| 321/338 [00:03<00:00, 75.81it/s]
+Loading weights: 100%|##########| 338/338 [00:03<00:00, 77.22it/s]
+Loading weights: 100%|##########| 338/338 [00:03<00:00, 89.48it/s]
+[transformers] [1mQwen2ForSequenceClassification LOAD REPORT[0m from: Qwen/Qwen2-1.5B
+Key          | Status  | 
+-------------+---------+-
+score.weight | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your 
+downstream task.
+[transformers] `use_return_dict` is deprecated! Use `return_dict` instead!
+C:\Users\Swateya Gupta\miniconda3\Lib\site-packages\langgraph\checkpoint\base\__init__.py:18: 
+LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an 
+explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\agentrubric\experiments\run_experiment.py:114: 
+ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  rho_model, p_model = stats.spearmanr(model_scores, gold_scores)
+C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\agentrubric\experiments\run_experiment.py:115: 
+ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  rho_baseline, p_baseline = stats.spearmanr(baseline_scores, gold_scores)
+
+Getting baseline scores (static rubric)...
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline 5/8: 0.5000
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline scorer error: Rubric file not found: C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\rubrics\default.txt
+  Baseline 8/8: 0.5000
+
+Getting gold judge scores...
+  Gold judge 1/8: 0.8000
+
+============================================================
+  AgentRubric - Phase 4 Experiment Results
+============================================================
+  Eval samples : 8
+============================================================
+  Metric              Model        Baseline
+  -----------------------------------------------
+  Spearman rho        nan     nan
+  MAE vs gold         0.1994     0.3000
+  Mean score          0.9994     0.5000
+============================================================
+  Win-rate (model closer to gold): 100.0%
+============================================================
+  Conclusion:
+  NO - Static baseline (corr=nan) outperforms trained model (corr=nan) on this eval set. Win-rate: 100.0%. Consider data quality review or more training epochs.
+============================================================
+
+Saved: results\winrate.json
+Saved: results\per_sample_results.csv
+Saved: results\experiment_summary.json

@@ -1,8 +1,12 @@
 """
-Reward Model Inference — Score (task, response) pairs with the trained checkpoint.
+Reward Model Inference — score text with the trained reward-model checkpoint.
 
-Loads LoRA-tuned model from Phase 4 training and produces scalar reward scores.
-Designed for Windows RTX 3050 4GB with float32 throughout.
+The reward model was trained by TRL RewardTrainer on text formed as
+    prompt + completion + EOS
+where prompt = "{task}\n\nResponse: {response}" and completion = a RUBRIC.
+score_completion() reproduces that format exactly; use it for evaluation.
+score_pair() (task/response) is a different input format the model never saw
+in training, kept only for backwards compatibility.
 """
 
 import torch
@@ -10,6 +14,7 @@ import os
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 from peft import PeftModel
 from .lora_config import ModelConfig
+from agentrubric.paths import FINAL_CHECKPOINT
 from agentrubric.logger import get_logger
 logger = get_logger(__name__)
 
@@ -71,6 +76,24 @@ class RewardScorer:
         """Load model on first use."""
         if not self._loaded:
             self.load()
+
+    def raw_reward(self, text: str, max_length: int = 2048) -> float:
+        """Unnormalised scalar reward (the logit TRL's pairwise loss is trained on)."""
+        self._ensure_loaded()
+        inputs = self.tokenizer(text, return_tensors="pt", truncation=True, max_length=max_length)
+        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+        with torch.no_grad():
+            outputs = self.model(**inputs)
+        return float(outputs.logits[0].item())
+
+    def score_completion(self, prompt: str, completion: str, max_length: int = 2048) -> float:
+        """Raw reward for prompt + completion, formatted exactly like TRL training."""
+        self._ensure_loaded()
+        eos = self.tokenizer.eos_token or ""
+        text = prompt + completion
+        if eos and not text.endswith(eos):
+            text = text + eos
+        return self.raw_reward(text, max_length=max_length)
 
     def score(self, text: str, max_length: int = 512) -> float:
         """Score a single text string.
@@ -195,68 +218,36 @@ def compare_with_baseline(scorer, eval_data: list, baseline_scorer_fn) -> dict:
 
 if __name__ == "__main__":
     import argparse
+    import sys
 
-    parser = argparse.ArgumentParser(description="Score responses with reward model")
-    parser.add_argument(
-        "--checkpoint",
-        default="checkpoints/final",
-        help="Path to trained checkpoint folder",
-    )
+    parser = argparse.ArgumentParser(description="Score text with the reward model")
+    parser.add_argument("--checkpoint", default=str(FINAL_CHECKPOINT), help="Trained checkpoint folder")
+    parser.add_argument("--mock", action="store_true",
+                        help="Use a fake length-based scorer to check the API shape (NOT a real model)")
     args = parser.parse_args()
 
-    checkpoint_exists = os.path.exists(args.checkpoint)
+    if args.mock:
+        print("[MOCK] Fake scorer (longer text = higher score). These numbers mean nothing.")
 
-    if not checkpoint_exists:
-        print(f"Checkpoint not found at: {args.checkpoint}")
-        print("Running in MOCK mode to verify API shape only.")
-        print(
-            "To train first: python -m agentrubric.training.reward_trainer --quick-test\n"
-        )
-
-        # Mock test — checks class API without real model
         class MockScorer:
             device = "cpu"
 
-            def score_pair(self, task, response, rubric=""):
-                # Fake score: longer + more complex response scores higher
-                words = len(response.split())
-                return min(round(words / 100, 4), 1.0)
-
-            def batch_score(self, pairs, show_progress=True):
-                return [
-                    self.score_pair(p["task"], p["response"]) for p in pairs
-                ]
+            def score_completion(self, prompt, completion):
+                return float(len(completion.split()))
 
         scorer = MockScorer()
-        print("MockScorer initialized (no real model loaded)")
     else:
-        print(f"Loading from checkpoint: {args.checkpoint}")
+        if not os.path.exists(args.checkpoint):
+            sys.exit(
+                f"Checkpoint not found at {args.checkpoint}. Train first "
+                "(python -m agentrubric.training.reward_trainer) or pass --mock."
+            )
         scorer = RewardScorer(args.checkpoint)
 
-    test_pairs = [
-        {
-            "task": "Explain what a neural network is.",
-            "response": (
-                "A neural network is a computational model inspired by the brain. "
-                "It consists of layers of interconnected nodes that learn patterns "
-                "from data by adjusting connection weights through backpropagation."
-            ),
-        },
-        {
-            "task": "Explain what a neural network is.",
-            "response": "neural nets are cool machine learning things",
-        },
-    ]
-
-    print("\nScoring test pairs:")
-    scores = scorer.batch_score(test_pairs)
-
-    for pair, score in zip(test_pairs, scores):
-        print(f"  Response preview : {pair['response'][:65]}...")
-        print(f"  Reward score     : {score:.4f}")
-        print()
-
-    if scores[0] != scores[1]:
-        print("[OK] Different responses got different scores — inference working.")
-    else:
-        print("[!] Both responses got same score — check model loading.")
+    prompt = "Write a function that returns the square of n.\n\nResponse: def sq(n):\n    return n * n"
+    for name, rubric in [
+        ("specific", "CRITERIA:\n1. Correctness (weight: 0.6)\n   Returns n*n for all integers.\n"
+                     "2. Clarity (weight: 0.4)\n   Clear naming."),
+        ("vague", "CRITERIA:\n1. Quality (weight: 1.0)\n   Is it good?"),
+    ]:
+        print(f"  {name:<9} rubric -> reward {scorer.score_completion(prompt, rubric):.4f}")

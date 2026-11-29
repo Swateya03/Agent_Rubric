@@ -10,10 +10,6 @@ consider upgrading langgraph or implementing a custom checkpointer.
 """
 
 from langgraph.checkpoint.memory import MemorySaver
-from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 
 _checkpointer = None
 

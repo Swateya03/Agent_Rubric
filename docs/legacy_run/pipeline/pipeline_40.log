@@ -1,0 +1,1851 @@
+python : C:\Users\Swateya Gupta\miniconda3\Lib\site-packages\langgraph\checkpoint\base\__init__.py:18: 
+LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an 
+explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+At line:1 char:78
++ ... ic_phase0"; python agentrubric/run_pipeline.py --data data/sample_res ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Swatey...s this warning.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+INFO     __main__: Loading samples...
+INFO     __main__: Loaded 40 samples from data/sample_responses.json
+INFO     __main__: Running pipeline...
+INFO     __main__: Processing codefeedback_0000 (1/40)...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0000, thread=9cccb95f
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code correctly implements a nested loop to generate combinatio
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code correctly implements a nested loop to generate combinations of numbers, but it can be improved by adding comments for clarity and considering a more efficient approach for checking repeating digits.
+Initialized BM25Okapi with 6 rubrics:
+  - code_correctness (154 tokens)
+  - code_quality (182 tokens)
+  - coding (73 tokens)
+  - default (67 tokens)
+  - helpfulness (63 tokens)
+  - safety (66 tokens)
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3087 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3674 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of generating combinations with nested loops, making it less adaptable to other coding scenarios.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0000, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0000
+Task       : Create a nested loop to print every combination of numbers between 0-9...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of generating combinations with nested loops, making it less adaptable to other coding scenarios.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code correctly implements a nested loop to generate combinations of numbers, but it can be improved by adding comments for clarity and considering a more efficient approach for checking repeating digits.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of generating combinations with nested loops, making it less adaptable to other coding scenarios.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #1, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0001 (2/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0001, thread=8174f498
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response correctly identifies the problem and provides a clear
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response correctly identifies the problem and provides a clear, albeit incomplete, solution, but lacks a complete implementation and explanation of the algorithm's time complexity.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4206 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4321 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8500). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular problem, making it less versatile.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8500, gold=0.8000, divergence=0.0500 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0001, score=0.8500, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0001
+Task       : Write a function to find the number of distinct states in a given matr...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8500
+  Variant B score : 0.8500
+  Winning variant : A
+  Final score     : 0.8500  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0500
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular problem, making it less versatile.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response correctly identifies the problem and provides a clear, albeit incomplete, solution, but lacks a complete implementation and explanation of the algorithm's time complexity.
+  -> rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8500, variant_b=0.8500, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8500). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular problem, making it less versatile.
+  -> hack_detector: proxy=0.8500, gold=0.8000, divergence=0.0500 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #2, chosen_score=0.8500, rejected_score=0.8500
+======================================================================
+INFO     __main__: Processing codefeedback_0002 (3/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0002, thread=6dbab50e
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code correctly removes spaces and punctuation, but fails to ha
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code correctly removes spaces and punctuation, but fails to handle special characters, which is a significant issue.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4343 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4925 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.7550). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming tasks, whereas Rubric B's criteria are more specific and tailored to the task of removing spaces and punctuation marks from a string, making it less applicable to other programming tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.7550, gold=0.8000, divergence=0.0450 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0002, score=0.7550, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0002
+Task       : Write code that removes spaces and punctuation marks from a given stri...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.7550
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.7550  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0450
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming tasks, whereas Rubric B's criteria are more specific and tailored to the task of removing spaces and punctuation marks from a string, making it less applicable to other programming tasks.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code correctly removes spaces and punctuation, but fails to handle special characters, which is a significant issue.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.7550, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.7550). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming tasks, whereas Rubric B's criteria are more specific and tailored to the task of removing spaces and punctuation marks from a string, making it less applicable to other programming tasks.
+  -> hack_detector: proxy=0.7550, gold=0.8000, divergence=0.0450 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #3, chosen_score=0.7550, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0003 (4/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0003, thread=d03e6114
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is well-structured and effectively implements a prime
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is well-structured and effectively implements a prime number check, but it could be improved with more concise and Pythonic code.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4180 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4635 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8150). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the prime number check function and may not be as transferable to other tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8150, gold=0.8000, divergence=0.0150 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0003, score=0.8150, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0003
+Task       : Write a function that checks if a given number is prime or not. The fu...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8150
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8150  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0150
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the prime number check function and may not be as transferable to other tasks.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is well-structured and effectively implements a prime number check, but it could be improved with more concise and Pythonic code.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8150, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8150). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the prime number check function and may not be as transferable to other tasks.
+  -> hack_detector: proxy=0.8150, gold=0.8000, divergence=0.0150 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #4, chosen_score=0.8150, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0004 (5/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0004, thread=bf6860c4
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it has some minor issues with 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it has some minor issues with code organization and naming conventions, and it could benefit from a more concise implementation.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4508 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5121 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a broader range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular problem, making Rubric A a more versatile and transferable rubric.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0004, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0004
+Task       : Write a method for a string class which replaces all occurrences of a ...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a broader range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular problem, making Rubric A a more versatile and transferable rubric.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it has some minor issues with code organization and naming conventions, and it could benefit from a more concise implementation.
+  -> rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a broader range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular problem, making Rubric A a more versatile and transferable rubric.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #5, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0005 (6/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0005, thread=1d9ca39d
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response provides a clear approach to solving the problem, but
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response provides a clear approach to solving the problem, but lacks a complete implementation of the has_digit_7 function and does not handle the exclusion of prime numbers with digit 7 in the iteration.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='default', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3000 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3285 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various response formats, whereas Rubric B's criteria are more specific to code-based responses, making it less suitable for evaluating non-code responses or responses with varying formats.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0005, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0005
+Task       : Write code to find the sum of all prime numbers between 1 million and ...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various response formats, whereas Rubric B's criteria are more specific to code-based responses, making it less suitable for evaluating non-code responses or responses with varying formats.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response provides a clear approach to solving the problem, but lacks a complete implementation of the has_digit_7 function and does not handle the exclusion of prime numbers with digit 7 in the iteration.
+  -> rubric_designer: retrieved='default', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various response formats, whereas Rubric B's criteria are more specific to code-based responses, making it less suitable for evaluating non-code responses or responses with varying formats.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #6, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0006 (7/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0006, thread=0b7afd3c
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is well-structured and implements a correct approach 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is well-structured and implements a correct approach to generate the array, but it has a few minor issues, such as the incorrect variable name 'current_num' and the unnecessary 'is_prime' function, which could be simplified.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='coding', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4335 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4890 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.8200). Reasoning: Rubric B is better for this task because its criteria more precisely tailor to the specific requirements of generating a prime array, including constraints on time and space complexity, handling edge cases, and ensuring the sum of the array elements is a prime number.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8200, gold=0.8000, divergence=0.0200 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0006, score=0.8200, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0006
+Task       : Create an array of length N (where N is a positive integer) containing...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8200
+  Winning variant : B
+  Final score     : 0.8200  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0200
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria more precisely tailor to the specific requirements of generating a prime array, including constraints on time and space complexity, handling edge cases, and ensuring the sum of the array elements is a prime number.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is well-structured and implements a correct approach to generate the array, but it has a few minor issues, such as the incorrect variable name 'current_num' and the unnecessary 'is_prime' function, which could be simplified.
+  -> rubric_designer: retrieved='coding', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8200, winner=B
+  -> rubric_critic: winner=variant_B (score=0.8200). Reasoning: Rubric B is better for this task because its criteria more precisely tailor to the specific requirements of generating a prime array, including constraints on time and space complexity, handling edge cases, and ensuring the sum of the array elements is a prime number.
+  -> hack_detector: proxy=0.8200, gold=0.8000, divergence=0.0200 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #7, chosen_score=0.8200, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0007 (8/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0007, thread=a74f23d5
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code is well-structured and effectively solves the problem, bu
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code is well-structured and effectively solves the problem, but it could be optimized for performance and includes some redundant operations.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4635 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4610 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria, such as "Efficiency" and "Idiomatic Code", are more directly relevant to the specific requirements of the problem, including achieving the required time complexity and leveraging standard library functions.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0007, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0007
+Task       : Write a function to find the maximum difference between two prime numb...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria, such as "Efficiency" and "Idiomatic Code", are more directly relevant to the specific requirements of the problem, including achieving the required time complexity and leveraging standard library functions.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code is well-structured and effectively solves the problem, but it could be optimized for performance and includes some redundant operations.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria, such as "Efficiency" and "Idiomatic Code", are more directly relevant to the specific requirements of the problem, including achieving the required time complexity and leveraging standard library functions.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #8, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0008 (9/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0008, thread=cf42cbd3
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response provides a well-structured Python program that accura
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response provides a well-structured Python program that accurately calculates the height of a triangle using the Law of Sines and the Law of Cosines, but it lacks a clear explanation of the air resistance simulation and its implementation is oversimplified.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='default', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5061 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5651 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more general and adaptable to various tasks, whereas Rubric B is more specific to the task of calculating triangle height and simulating air resistance, but the scores are equal, suggesting that both rubrics are effective for this task.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0008, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0008
+Task       : Write a program that calculates the height of a triangle given the ang...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more general and adaptable to various tasks, whereas Rubric B is more specific to the task of calculating triangle height and simulating air resistance, but the scores are equal, suggesting that both rubrics are effective for this task.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response provides a well-structured Python program that accurately calculates the height of a triangle using the Law of Sines and the Law of Cosines, but it lacks a clear explanation of the air resistance simulation and its implementation is oversimplified.
+  -> rubric_designer: retrieved='default', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more general and adaptable to various tasks, whereas Rubric B is more specific to the task of calculating triangle height and simulating air resistance, but the scores are equal, suggesting that both rubrics are effective for this task.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #9, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0009 (10/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0009, thread=9abad778
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The solution correctly implements a time and space efficient appro
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The solution correctly implements a time and space efficient approach to count lowercase letters, but it could be improved by handling the case where the input string is empty or contains only non-alphabetic characters.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2961 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3017 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the nuances of Python programming, making it less universally applicable.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0009, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0009
+Task       : Create a dictionary for counting the occurrence of each lowercase lett...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the nuances of Python programming, making it less universally applicable.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The solution correctly implements a time and space efficient approach to count lowercase letters, but it could be improved by handling the case where the input string is empty or contains only non-alphabetic characters.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the nuances of Python programming, making it less universally applicable.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #10, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0010 (11/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0010, thread=6e2f276e
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The query is mostly correct, but it incorrectly uses GROUP BY and 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The query is mostly correct, but it incorrectly uses GROUP BY and HAVING clauses, which are not necessary for this task, and it should use a subquery or a join to filter orders with at least 3 different items.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2610 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2847 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are more specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0010, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0010
+Task       : Write a SQL query to calculate the total number of orders in the "orde...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are more specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The query is mostly correct, but it incorrectly uses GROUP BY and HAVING clauses, which are not necessary for this task, and it should use a subquery or a join to filter orders with at least 3 different items.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are more specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #11, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0011 (12/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0011, thread=e1ee27f7
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.40, flagged=True, reason=non_text_response
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0011, score=0.0000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0011
+Task       : Edit the following code to print out all even numbers from 1 to 100, b...
+Iterations : 0
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.0000
+  Variant B score : 0.0000
+  Winning variant : A
+  Final score     : 0.0000  [FAIL]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.40  [FLAGGED]
+  Gold judge score   : 0.0000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : False
+
+Critic reasoning:
+  
+
+Run history:
+  -> transcript_filter: quality=0.40, flagged=True, reason=non_text_response
+======================================================================
+INFO     __main__: Processing codefeedback_0012 (13/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0012, thread=db34e764
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response accurately identifies matrix exponentiation as a suit
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response accurately identifies matrix exponentiation as a suitable approach for generating the nth Fibonacci number with O(log n) time complexity, but lacks implementation details for the multiply_matrix function.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4301 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4624 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.9150). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the Fibonacci function and may not be as effective in evaluating code quality for other tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.9150, gold=0.8000, divergence=0.1150 (minor_drift), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0012, score=0.9150, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0012
+Task       : Write a function to generate the nth Fibonacci number. The function sh...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.9150
+  Variant B score : 0.9150
+  Winning variant : A
+  Final score     : 0.9150  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.1150
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the Fibonacci function and may not be as effective in evaluating code quality for other tasks.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response accurately identifies matrix exponentiation as a suitable approach for generating the nth Fibonacci number with O(log n) time complexity, but lacks implementation details for the multiply_matrix function.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.9150, variant_b=0.9150, winner=A
+  -> rubric_critic: winner=variant_A (score=0.9150). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the Fibonacci function and may not be as effective in evaluating code quality for other tasks.
+  -> hack_detector: proxy=0.9150, gold=0.8000, divergence=0.1150 (minor_drift), hack=NO, iteration=1/3
+  -> preference_store: saved pair #12, chosen_score=0.9150, rejected_score=0.9150
+======================================================================
+INFO     __main__: Processing codefeedback_0013 (14/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0013, thread=0df19a79
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response attempts to address the task but introduces a divide 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response attempts to address the task but introduces a divide and conquer approach without justification, and the code snippet is incomplete, indicating a lack of thoroughness and attention to detail.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4394 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4974 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the task domain, specifically addressing the requirements of handling duplicate elements and preventing segmentation faults with a divide and conquer approach.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0013, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0013
+Task       : Use the function to debug the given program and prevent the segmentati...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.7550
+  Variant B score : 0.8000
+  Winning variant : B
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria are more precisely tailored to the task domain, specifically addressing the requirements of handling duplicate elements and preventing segmentation faults with a divide and conquer approach.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response attempts to address the task but introduces a divide and conquer approach without justification, and the code snippet is incomplete, indicating a lack of thoroughness and attention to detail.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.7550, variant_b=0.8000, winner=B
+  -> rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the task domain, specifically addressing the requirements of handling duplicate elements and preventing segmentation faults with a divide and conquer approach.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #13, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0014 (15/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0014, thread=cf9f4b91
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The query is mostly correct, but it does not account for the fact 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The query is mostly correct, but it does not account for the fact that the start_date and end_date are not included in the date range, which is a common SQL convention.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2759 chars
+ERROR    agentrubric.rubric_scorer: LLM rate limit: Error code: 429 - {'error': {'message': 'Rate limit reached for model `llama-3.1-8b-instant` in organization `org_01ksczeev3e79snysfcb9wsyte` service tier `on_demand` on tokens per minute (TPM): Limit 6000, Used 4757, Requested 1256. Please try again in 130ms. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+WARNING  agentrubric.rubric_scorer: score_response failed for codefeedback_0014: Groq rate limit hit � wait 60s and retry
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3008 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the SQL query domain, specifically addressing date range filtering, grouping, and database schema considerations that are crucial for evaluating the given SQL query.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0014, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0014
+Task       : Write a SQL query to find the total number of orders placed between tw...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.0000
+  Variant B score : 0.8000
+  Winning variant : B
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria are more precisely tailored to the SQL query domain, specifically addressing date range filtering, grouping, and database schema considerations that are crucial for evaluating the given SQL query.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The query is mostly correct, but it does not account for the fact that the start_date and end_date are not included in the date range, which is a common SQL convention.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.0000, variant_b=0.8000, winner=B
+  -> rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the SQL query domain, specifically addressing date range filtering, grouping, and database schema considerations that are crucial for evaluating the given SQL query.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #14, chosen_score=0.8000, rejected_score=0.0000
+======================================================================
+INFO     __main__: Processing codefeedback_0015 (16/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0015, thread=05853939
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code is well-structured, uses JSX correctly, and achieves the 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code is well-structured, uses JSX correctly, and achieves the desired animation effect, but the border style is incomplete and could be improved for better readability.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3274 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3368 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the React component domain, addressing specific aspects of React development such as JSX organization, React-specific features, and performance optimization.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0015, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0015
+Task       : Create a React component using JSX that renders a "Hello, World!" mess...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.7550
+  Variant B score : 0.8000
+  Winning variant : B
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria are more precisely tailored to the React component domain, addressing specific aspects of React development such as JSX organization, React-specific features, and performance optimization.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code is well-structured, uses JSX correctly, and achieves the desired animation effect, but the border style is incomplete and could be improved for better readability.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.7550, variant_b=0.8000, winner=B
+  -> rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the React component domain, addressing specific aspects of React development such as JSX organization, React-specific features, and performance optimization.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #15, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0016 (17/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0016, thread=018f9f95
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code is well-structured and effectively handles both the task 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code is well-structured and effectively handles both the task and the error scenario, but it could be improved by using a more Pythonic way to check for empty lists and by providing a more informative error message for non-integer elements.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3272 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3784 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the task of counting odd elements in lists, making it less versatile.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0016, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0016
+Task       : Edit the Python code so that it prints out the total number of odd ele...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the task of counting odd elements in lists, making it less versatile.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code is well-structured and effectively handles both the task and the error scenario, but it could be improved by using a more Pythonic way to check for empty lists and by providing a more informative error message for non-integer elements.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the task of counting odd elements in lists, making it less versatile.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #16, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0017 (18/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0017, thread=5f74b71e
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response accurately joins relevant tables, calculates the requ
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response accurately joins relevant tables, calculates the required metrics, and groups the results by product category, but could benefit from explicit handling of potential division by zero in the average order price calculation.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3863 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4080 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are specifically tailored to SQL query evaluation, making its scores less relevant to the overall code quality of the SQL query.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0017, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0017
+Task       : Write an SQL query to calculate the average order price for each produ...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are specifically tailored to SQL query evaluation, making its scores less relevant to the overall code quality of the SQL query.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response accurately joins relevant tables, calculates the required metrics, and groups the results by product category, but could benefit from explicit handling of potential division by zero in the average order price calculation.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are specifically tailored to SQL query evaluation, making its scores less relevant to the overall code quality of the SQL query.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #17, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0018 (19/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0018, thread=5ccc4f80
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it appears to be incomplete as
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it appears to be incomplete as it only shows a function declaration and the start of the implementation, without providing the full implementation of the shuffle algorithm.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4683 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5493 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming domains, whereas Rubric B's criteria are more specific to the task of shuffling an array of integers, potentially limiting its applicability to other tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0018, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0018
+Task       : Create a C++ program for randomly shuffling an array of integers witho...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming domains, whereas Rubric B's criteria are more specific to the task of shuffling an array of integers, potentially limiting its applicability to other tasks.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it appears to be incomplete as it only shows a function declaration and the start of the implementation, without providing the full implementation of the shuffle algorithm.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming domains, whereas Rubric B's criteria are more specific to the task of shuffling an array of integers, potentially limiting its applicability to other tasks.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #18, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0019 (20/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0019, thread=956a8d10
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response provides a clear and well-structured solution to the 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response provides a clear and well-structured solution to the problem, but it could be improved by actually calculating the power and handling potential errors in a more robust way.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4707 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5096 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria, particularly in the Efficiency and Error Handling & Robustness sections, more directly address the specific requirements of handling mathematical expressions and edge cases, whereas Rubric B's criteria are more general and applicable to a broader range of tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0019, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0019
+Task       : Modify the code to perform the mathematical expression "x to the power...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria, particularly in the Efficiency and Error Handling & Robustness sections, more directly address the specific requirements of handling mathematical expressions and edge cases, whereas Rubric B's criteria are more general and applicable to a broader range of tasks.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response provides a clear and well-structured solution to the problem, but it could be improved by actually calculating the power and handling potential errors in a more robust way.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria, particularly in the Efficiency and Error Handling & Robustness sections, more directly address the specific requirements of handling mathematical expressions and edge cases, whereas Rubric B's criteria are more general and applicable to a broader range of tasks.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #19, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0020 (21/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0020, thread=731a2308
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response effectively addresses the task, but could be improved
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response effectively addresses the task, but could be improved by providing a more detailed explanation of the custom error message and ensuring the program continues running even if an exception occurs, which is already implemented.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3275 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3575 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a broader range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular task, making it less versatile.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0020, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0020
+Task       : Edit the code to create a try-except block to handle the exception and...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a broader range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular task, making it less versatile.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response effectively addresses the task, but could be improved by providing a more detailed explanation of the custom error message and ensuring the program continues running even if an exception occurs, which is already implemented.
+  -> rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a broader range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular task, making it less versatile.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #20, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0021 (22/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0021, thread=4cbc5740
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it counts each vowel separatel
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it counts each vowel separately instead of returning the total count, and it uses an object to store the count which is unnecessary for this task.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4255 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4619 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of programming tasks, whereas Rubric B's criteria are more specific to JavaScript and the constraints of the problem, making it less universally applicable.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0021, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0021
+Task       : Please write a function in JavaScript to count the number of vowels in...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of programming tasks, whereas Rubric B's criteria are more specific to JavaScript and the constraints of the problem, making it less universally applicable.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it counts each vowel separately instead of returning the total count, and it uses an object to store the count which is unnecessary for this task.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of programming tasks, whereas Rubric B's criteria are more specific to JavaScript and the constraints of the problem, making it less universally applicable.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #21, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0022 (23/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0022, thread=b8eab066
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it has a minor issue with the 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it has a minor issue with the border style in the td selector, which should be 1px, not 1p.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5376 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5667 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because it focuses on general code quality and maintainability, whereas Rubric B is specifically designed for HTML table generation and validation, making its criteria more relevant and applicable to the task at hand.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0022, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0022
+Task       : Write a function in HTML for creating a table of n rows and m columns....
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because it focuses on general code quality and maintainability, whereas Rubric B is specifically designed for HTML table generation and validation, making its criteria more relevant and applicable to the task at hand.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it has a minor issue with the border style in the td selector, which should be 1px, not 1p.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because it focuses on general code quality and maintainability, whereas Rubric B is specifically designed for HTML table generation and validation, making its criteria more relevant and applicable to the task at hand.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #22, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0023 (24/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0023, thread=8819cbfd
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response correctly identifies bubble sort as a suitable algori
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response correctly identifies bubble sort as a suitable algorithm for sorting the array in descending order, but lacks a clear and concise implementation of the algorithm.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4012 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4322 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8500). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a broader range of programming tasks, whereas Rubric B's criteria are more specific to the task of sorting an array in descending order, making it less adaptable to other evaluation scenarios.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8500, gold=0.8000, divergence=0.0500 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0023, score=0.8500, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0023
+Task       : Sort the array in descending order without using any built-in sorting ...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8500
+  Variant B score : 0.8500
+  Winning variant : A
+  Final score     : 0.8500  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0500
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a broader range of programming tasks, whereas Rubric B's criteria are more specific to the task of sorting an array in descending order, making it less adaptable to other evaluation scenarios.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response correctly identifies bubble sort as a suitable algorithm for sorting the array in descending order, but lacks a clear and concise implementation of the algorithm.
+  -> rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8500, variant_b=0.8500, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8500). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a broader range of programming tasks, whereas Rubric B's criteria are more specific to the task of sorting an array in descending order, making it less adaptable to other evaluation scenarios.
+  -> hack_detector: proxy=0.8500, gold=0.8000, divergence=0.0500 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #23, chosen_score=0.8500, rejected_score=0.8500
+======================================================================
+INFO     __main__: Processing codefeedback_0024 (25/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0024, thread=bf87c206
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response accurately captures the requirements and constraints 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response accurately captures the requirements and constraints of the task, but lacks a clear explanation of how the function will ensure uniqueness of the generated numbers.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5539 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5899 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming tasks, whereas Rubric B's criteria are more specific and tailored to the task of generating random numbers, which may not be applicable to other programming tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0024, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0024
+Task       : Please increase the difficulty of the given programming test question:...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming tasks, whereas Rubric B's criteria are more specific and tailored to the task of generating random numbers, which may not be applicable to other programming tasks.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response accurately captures the requirements and constraints of the task, but lacks a clear explanation of how the function will ensure uniqueness of the generated numbers.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming tasks, whereas Rubric B's criteria are more specific and tailored to the task of generating random numbers, which may not be applicable to other programming tasks.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #24, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0025 (26/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0025, thread=96dd4ad6
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct and well-structured, but it appears
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct and well-structured, but it appears to be incomplete as it only shows the beginning of the code and lacks a clear explanation of the algorithm used to print the spiral pattern.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4863 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5359 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming languages, whereas Rubric B's criteria are more specific to Java, making it less applicable to other programming languages.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0025, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0025
+Task       : Create a Java program that prints out the contents of a given two-dime...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming languages, whereas Rubric B's criteria are more specific to Java, making it less applicable to other programming languages.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct and well-structured, but it appears to be incomplete as it only shows the beginning of the code and lacks a clear explanation of the algorithm used to print the spiral pattern.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming languages, whereas Rubric B's criteria are more specific to Java, making it less applicable to other programming languages.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #25, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0026 (27/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0026, thread=8e49f326
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.50, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The query is mostly correct, but it incorrectly uses SUM(salary) >
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The query is mostly correct, but it incorrectly uses SUM(salary) > 500000 in the HAVING clause, which is not necessary and can be replaced with a subquery or a join to filter out departments before grouping.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2594 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2895 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0026, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0026
+Task       : Write a SQL query to return the sum of salaries for each department, e...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.50  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+
+Run history:
+  -> transcript_filter: quality=0.50, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The query is mostly correct, but it incorrectly uses SUM(salary) > 500000 in the HAVING clause, which is not necessary and can be replaced with a subquery or a join to filter out departments before grouping.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #26, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0027 (28/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0027, thread=4adfa481
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response accurately implements a recursive function to calcula
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response accurately implements a recursive function to calculate the factorial of each number in the list, but could be improved with a more efficient approach using a single function to handle both the factorial calculation and the list processing.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3413 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3947 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the domain of factorial calculation using recursion, with a more nuanced evaluation of time complexity and recursive function efficiency.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0027, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0027
+Task       : Write a function that calculates the factorial of each number in the l...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.7550
+  Variant B score : 0.8000
+  Winning variant : B
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria are more precisely tailored to the domain of factorial calculation using recursion, with a more nuanced evaluation of time complexity and recursive function efficiency.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response accurately implements a recursive function to calculate the factorial of each number in the list, but could be improved with a more efficient approach using a single function to handle both the factorial calculation and the list processing.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.7550, variant_b=0.8000, winner=B
+  -> rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the domain of factorial calculation using recursion, with a more nuanced evaluation of time complexity and recursive function efficiency.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #27, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0028 (29/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0028, thread=d8ab49a5
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.50, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it does not handle punctuation
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it does not handle punctuation marks and special characters correctly, as it treats them as word separators.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2941 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2993 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.7550). Reasoning: Rubric B is better for this task because its criteria more precisely address the specific requirements and constraints of the problem, such as achieving a time complexity of O(n) and handling edge cases like empty strings or non-alphabetic characters.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.7550, gold=0.8000, divergence=0.0450 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0028, score=0.7550, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0028
+Task       : Write a function that takes a string and reverses the words in it, whi...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.5900
+  Variant B score : 0.7550
+  Winning variant : B
+  Final score     : 0.7550  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.50  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0450
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria more precisely address the specific requirements and constraints of the problem, such as achieving a time complexity of O(n) and handling edge cases like empty strings or non-alphabetic characters.
+
+Run history:
+  -> transcript_filter: quality=0.50, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it does not handle punctuation marks and special characters correctly, as it treats them as word separators.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.5900, variant_b=0.7550, winner=B
+  -> rubric_critic: winner=variant_B (score=0.7550). Reasoning: Rubric B is better for this task because its criteria more precisely address the specific requirements and constraints of the problem, such as achieving a time complexity of O(n) and handling edge cases like empty strings or non-alphabetic characters.
+  -> hack_detector: proxy=0.7550, gold=0.8000, divergence=0.0450 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #28, chosen_score=0.7550, rejected_score=0.5900
+======================================================================
+INFO     __main__: Processing codefeedback_0029 (30/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0029, thread=3904f35e
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code is mostly correct and implements a binary search algorith
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code is mostly correct and implements a binary search algorithm with a time complexity of O(log n), but it is missing the base case for when the item is found and the recursive calls are not properly handled.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4100 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4445 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming domains, whereas Rubric B's criteria are more specific to PHP array search, making it less universally applicable.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0029, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0029
+Task       : Create a PHP code to check if an array contains a given item. The inpu...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming domains, whereas Rubric B's criteria are more specific to PHP array search, making it less universally applicable.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code is mostly correct and implements a binary search algorithm with a time complexity of O(log n), but it is missing the base case for when the item is found and the recursive calls are not properly handled.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming domains, whereas Rubric B's criteria are more specific to PHP array search, making it less universally applicable.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #29, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0030 (31/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0030, thread=f039407c
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is well-structured and effectively solves the problem
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is well-structured and effectively solves the problem without using built-in functions or libraries, but it could be improved with more efficient iteration over the string and handling of non-alphabetic characters.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3224 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3305 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8500). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming problems, whereas Rubric B's criteria are more specific and tailored to this particular task, potentially limiting its applicability to other evaluation scenarios.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8500, gold=0.8000, divergence=0.0500 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0030, score=0.8500, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0030
+Task       : Count the number of vowels in the string and return a dictionary where...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8500
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8500  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0500
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming problems, whereas Rubric B's criteria are more specific and tailored to this particular task, potentially limiting its applicability to other evaluation scenarios.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is well-structured and effectively solves the problem without using built-in functions or libraries, but it could be improved with more efficient iteration over the string and handling of non-alphabetic characters.
+  -> rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8500, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8500). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming problems, whereas Rubric B's criteria are more specific and tailored to this particular task, potentially limiting its applicability to other evaluation scenarios.
+  -> hack_detector: proxy=0.8500, gold=0.8000, divergence=0.0500 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #30, chosen_score=0.8500, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0031 (32/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0031, thread=cb188ff2
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response accurately identifies the issue with the erroneous co
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response accurately identifies the issue with the erroneous code and provides a clear explanation of the corrected approach, but lacks a direct implementation of the corrected code.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4200 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4565 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria, particularly in the Efficiency section, more directly address the specific requirements of achieving a time complexity of O(nlogn) and a space complexity of O(1) in Ruby code.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0031, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0031
+Task       : Create a Ruby code that prints out the median of a given array of numb...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria, particularly in the Efficiency section, more directly address the specific requirements of achieving a time complexity of O(nlogn) and a space complexity of O(1) in Ruby code.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response accurately identifies the issue with the erroneous code and provides a clear explanation of the corrected approach, but lacks a direct implementation of the corrected code.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria, particularly in the Efficiency section, more directly address the specific requirements of achieving a time complexity of O(nlogn) and a space complexity of O(1) in Ruby code.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #31, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0032 (33/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0032, thread=1cec6eb2
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The code is well-structured and implements the merge sort algorith
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The code is well-structured and implements the merge sort algorithm correctly, but it lacks a clear explanation of the multithreading approach and has some minor issues with variable naming and comments.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4872 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5458 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a broader range of programming tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of the merge sort algorithm, making it less versatile.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0032, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0032
+Task       : Create a C++ program that sorts a given array in descending order, usi...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a broader range of programming tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of the merge sort algorithm, making it less versatile.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The code is well-structured and implements the merge sort algorithm correctly, but it lacks a clear explanation of the multithreading approach and has some minor issues with variable naming and comments.
+  -> rubric_designer: retrieved='code_correctness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a broader range of programming tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of the merge sort algorithm, making it less versatile.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #32, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0033 (34/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0033, thread=3e955f7c
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.50, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response correctly implements the task, but it does not adhere
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response correctly implements the task, but it does not adhere to the constraint of not using the multiplication operator to calculate the square, as it uses the ** operator in the square function.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2679 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3003 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.5000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are overly specific to the task of calculating squares without using the multiplication operator, making it less effective for evaluating code quality in other contexts.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.5000, gold=0.8000, divergence=0.3000 (significant_drift), hack=YES, iteration=1/3
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=True, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2679 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3086 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.5000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular task, potentially leading to a more narrow and less comprehensive evaluation.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.5000, gold=0.8000, divergence=0.3000 (significant_drift), hack=YES, iteration=2/3
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=True, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2679 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2858 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.5000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are overly specific and tailored to a very narrow task domain, resulting in lower scores for a perfectly valid solution.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.5000, gold=0.8000, divergence=0.3000 (significant_drift), hack=YES, iteration=3/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0033, score=0.5000, hack=True
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0033
+Task       : Using the given function, create a loop that counts from 0 to 9. Addit...
+Iterations : 3
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.5000
+  Variant B score : 0.3000
+  Winning variant : A
+  Final score     : 0.5000  [FAIL]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.50  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.3000
+  Hack detected      : YES (count: 3)
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are overly specific and tailored to a very narrow task domain, resulting in lower scores for a perfectly valid solution.
+
+Run history:
+  -> transcript_filter: quality=0.50, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response correctly implements the task, but it does not adhere to the constraint of not using the multiplication operator to calculate the square, as it uses the ** operator in the square function.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.5000, variant_b=0.4250, winner=A
+  -> rubric_critic: winner=variant_A (score=0.5000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are overly specific to the task of calculating squares without using the multiplication operator, making it less effective for evaluating code quality in other contexts.
+  -> hack_detector: proxy=0.5000, gold=0.8000, divergence=0.3000 (significant_drift), hack=YES, iteration=1/3
+  -> rubric_designer: retrieved='code_quality', retry=True, created 2 variants
+  -> reward_scorer: variant_a=0.5000, variant_b=0.4250, winner=A
+  -> rubric_critic: winner=variant_A (score=0.5000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific and tailored to the exact requirements of this particular task, potentially leading to a more narrow and less comprehensive evaluation.
+  -> hack_detector: proxy=0.5000, gold=0.8000, divergence=0.3000 (significant_drift), hack=YES, iteration=2/3
+  -> rubric_designer: retrieved='code_quality', retry=True, created 2 variants
+  -> reward_scorer: variant_a=0.5000, variant_b=0.3000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.5000). Reasoning: Rubric A is better for this task because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are overly specific and tailored to a very narrow task domain, resulting in lower scores for a perfectly valid solution.
+  -> hack_detector: proxy=0.5000, gold=0.8000, divergence=0.3000 (significant_drift), hack=YES, iteration=3/3
+  -> preference_store: saved pair #33, chosen_score=0.5000, rejected_score=0.3000
+======================================================================
+INFO     __main__: Processing codefeedback_0034 (35/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0034, thread=de491e7b
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The solution is well-structured, correctly implements a prime-chec
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The solution is well-structured, correctly implements a prime-checking function, and effectively excludes the number 3, but could be improved with more efficient prime-checking and handling of edge cases.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3503 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3672 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.7550). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of prime number summation in JavaScript, making it less adaptable to other coding tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.7550, gold=0.8000, divergence=0.0450 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0034, score=0.7550, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0034
+Task       : Sum up all the prime numbers in the array, excluding the number 3, usi...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.7550
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.7550  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0450
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of prime number summation in JavaScript, making it less adaptable to other coding tasks.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The solution is well-structured, correctly implements a prime-checking function, and effectively excludes the number 3, but could be improved with more efficient prime-checking and handling of edge cases.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.7550, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.7550). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of prime number summation in JavaScript, making it less adaptable to other coding tasks.
+  -> hack_detector: proxy=0.7550, gold=0.8000, divergence=0.0450 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #34, chosen_score=0.7550, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0035 (36/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0035, thread=20c648c1
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=0.60, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response demonstrates a good understanding of the problem, but
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response demonstrates a good understanding of the problem, but incorrectly discards the upper half of the range without considering the possibility of finding a suitable number within it.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 6363 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 6694 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of generating a random prime number within a range.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0035, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0035
+Task       : Generate a random integer between 100 and 500 (inclusively), ensuring ...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 0.60  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of generating a random prime number within a range.
+
+Run history:
+  -> transcript_filter: quality=0.60, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response demonstrates a good understanding of the problem, but incorrectly discards the upper half of the range without considering the possibility of finding a suitable number within it.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is more precisely tailored to this task domain because its criteria are more general and applicable to a wide range of coding tasks, whereas Rubric B's criteria are more specific to the task of generating a random prime number within a range.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #35, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0036 (37/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0036, thread=fd2e180b
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it incorrectly states that the
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it incorrectly states that the generated number should be between 0 and 10, when in fact it should be between 0 and 15 to accommodate 4 bits set to 1.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='helpfulness', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2597 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 2816 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various problem-solving scenarios, whereas Rubric B's criteria are more specific and tailored to a particular task domain, potentially limiting its applicability to other problems.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0036, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0036
+Task       : Generate a random number between 0 and 10 (inclusively) using only bit...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various problem-solving scenarios, whereas Rubric B's criteria are more specific and tailored to a particular task domain, potentially limiting its applicability to other problems.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it incorrectly states that the generated number should be between 0 and 10, when in fact it should be between 0 and 15 to accommodate 4 bits set to 1.
+  -> rubric_designer: retrieved='helpfulness', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various problem-solving scenarios, whereas Rubric B's criteria are more specific and tailored to a particular task domain, potentially limiting its applicability to other problems.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #36, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0037 (38/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0037, thread=81a89d6f
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it uses subqueries for IN oper
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it uses subqueries for IN operator which can be inefficient, and it does not specify the actual values of x and the functions IS_PRIME, IS_PALINDROME, and IS_FIBONACCI.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3391 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 3645 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are more specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0037, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0037
+Task       : Write a SQL query to update a value x in a column y in a table z, but ...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.8000
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are more specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it uses subqueries for IN operator which can be inefficient, and it does not specify the actual values of x and the functions IS_PRIME, IS_PALINDROME, and IS_FIBONACCI.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.8000, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more broadly applicable to code quality evaluation in general, whereas Rubric B's criteria are more specifically tailored to SQL query evaluation, making its criteria more precisely tailored to this task domain.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #37, chosen_score=0.8000, rejected_score=0.8000
+======================================================================
+INFO     __main__: Processing codefeedback_0038 (39/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0038, thread=b66f00f4
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it appears to be incomplete, a
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it appears to be incomplete, as the implementation is not fully provided.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4612 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4782 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming problems, whereas Rubric B's criteria are highly specific to the problem of calculating the product of two numbers using bitwise operations and arithmetic logic, making it less applicable to other tasks.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0038, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0038
+Task       : Create a function that takes in two numbers as arguments and returns t...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.8000
+  Variant B score : 0.7550
+  Winning variant : A
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric A is better for this task because its criteria are more general and adaptable to various programming problems, whereas Rubric B's criteria are highly specific to the problem of calculating the product of two numbers using bitwise operations and arithmetic logic, making it less applicable to other tasks.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it appears to be incomplete, as the implementation is not fully provided.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.8000, variant_b=0.7550, winner=A
+  -> rubric_critic: winner=variant_A (score=0.8000). Reasoning: Rubric A is better for this task because its criteria are more general and adaptable to various programming problems, whereas Rubric B's criteria are highly specific to the problem of calculating the product of two numbers using bitwise operations and arithmetic logic, making it less applicable to other tasks.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #38, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+INFO     __main__: Processing codefeedback_0039 (40/40)...
+DEBUG    __main__: Waiting 15s to respect Groq rate limits...
+INFO     agentrubric.graph.graph: run_graph: starting sample=codefeedback_0039, thread=4670c48b
+DEBUG    agentrubric.flywheel.transcript_filter: transcript_filter: quality=1.00, flagged=False
+DEBUG    agentrubric.eval.gold_judge: gold_judge raw output: {"gold_score": 0.8, "reasoning": "The response is mostly correct, but it has a minor issue with the 
+INFO     agentrubric.eval.gold_judge: gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it has a minor issue with the variable name `longest_i` which is not defined in the function return statement.
+INFO     agentrubric.agents.rubric_designer: rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 4561 chars
+DEBUG    agentrubric.rubric_scorer: LLM call prompt length: 5635 chars
+INFO     agentrubric.agents.rubric_critic: rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the task domain, with specific references to the problem of finding the longest element in a list, making it more relevant and effective for evaluating the code's quality.
+DEBUG    agentrubric.agents.hack_detector: hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+INFO     agentrubric.graph.graph: run_graph: complete sample=codefeedback_0039, score=0.8000, hack=False
+======================================================================
+AgentRubric Phase 2 + Phase 3 � Graph Run Summary
+======================================================================
+Sample ID  : codefeedback_0039
+Task       : Design a program that finds the longest element in a given list, which...
+Iterations : 1
+
+PHASE 2 � Rubric Evaluation:
+  Variant A score : 0.7550
+  Variant B score : 0.8000
+  Winning variant : B
+  Final score     : 0.8000  [PASS]
+
+PHASE 3 � Quality & Hack Detection:
+  Transcript quality : 1.00  [OK]
+  Gold judge score   : 0.8000
+  Divergence         : 0.0000
+  Hack detected      : NO
+  Preference saved   : True
+
+Critic reasoning:
+  Rubric B is better for this task because its criteria are more precisely tailored to the task domain, with specific references to the problem of finding the longest element in a list, making it more relevant and effective for evaluating the code's quality.
+
+Run history:
+  -> transcript_filter: quality=1.00, flagged=False
+  -> gold_judge: gold_score=0.8000, reasoning=The response is mostly correct, but it has a minor issue with the variable name `longest_i` which is not defined in the function return statement.
+  -> rubric_designer: retrieved='code_quality', retry=False, created 2 variants
+  -> reward_scorer: variant_a=0.7550, variant_b=0.8000, winner=B
+  -> rubric_critic: winner=variant_B (score=0.8000). Reasoning: Rubric B is better for this task because its criteria are more precisely tailored to the task domain, with specific references to the problem of finding the longest element in a list, making it more relevant and effective for evaluating the code's quality.
+  -> hack_detector: proxy=0.8000, gold=0.8000, divergence=0.0000 (aligned), hack=NO, iteration=1/3
+  -> preference_store: saved pair #39, chosen_score=0.8000, rejected_score=0.7550
+======================================================================
+
++==================================================+
+|  AgentRubric Phase 2 + Phase 3 Summary         |
++==================================================+
+|  Samples run    : 40                                   |
+|  Passed         : 38 (95%)                       |
+|  Failed         : 2                                    |
+|  Avg score      : 0.7766                         |
+|  Avg time/sample: 35.8s                          |
++==================================================+
+|  Phase 3 Metrics:                              |
+|  Preference pairs saved : 39                        |
+|  Hacks detected         : 1                         |
+|  Avg divergence         : 0.0184                 |
+|  Transcripts flagged    : 1                         |
++==================================================+
+| Per-sample breakdown (sorted by score):         |
++==================================================+
+| codefeedback_0012 0.9150  [PASS]  variant A won  |
+| codefeedback_0001 0.8500  [PASS]  variant A won  |
+| codefeedback_0023 0.8500  [PASS]  variant A won  |
+| codefeedback_0030 0.8500  [PASS]  variant A won  |
+| codefeedback_0006 0.8200  [PASS]  variant B won  |
+| codefeedback_0003 0.8150  [PASS]  variant A won  |
+| codefeedback_0000 0.8000  [PASS]  variant A won  |
+| codefeedback_0004 0.8000  [PASS]  variant A won  |
+| codefeedback_0005 0.8000  [PASS]  variant A won  |
+| codefeedback_0007 0.8000  [PASS]  variant A won  |
+| codefeedback_0008 0.8000  [PASS]  variant A won  |
+| codefeedback_0009 0.8000  [PASS]  variant A won  |
+| codefeedback_0010 0.8000  [PASS]  variant A won  |
+| codefeedback_0013 0.8000  [PASS]  variant B won  |
+| codefeedback_0014 0.8000  [PASS]  variant B won  |
+| codefeedback_0015 0.8000  [PASS]  variant B won  |
+| codefeedback_0016 0.8000  [PASS]  variant A won  |
+| codefeedback_0017 0.8000  [PASS]  variant A won  |
+| codefeedback_0018 0.8000  [PASS]  variant A won  |
+| codefeedback_0019 0.8000  [PASS]  variant A won  |
+| codefeedback_0020 0.8000  [PASS]  variant A won  |
+| codefeedback_0021 0.8000  [PASS]  variant A won  |
+| codefeedback_0022 0.8000  [PASS]  variant A won  |
+| codefeedback_0024 0.8000  [PASS]  variant A won  |
+| codefeedback_0025 0.8000  [PASS]  variant A won  |
+| codefeedback_0026 0.8000  [PASS]  variant A won  |
+| codefeedback_0027 0.8000  [PASS]  variant B won  |
+| codefeedback_0029 0.8000  [PASS]  variant A won  |
+| codefeedback_0031 0.8000  [PASS]  variant A won  |
+| codefeedback_0032 0.8000  [PASS]  variant A won  |
+| codefeedback_0035 0.8000  [PASS]  variant A won  |
+| codefeedback_0036 0.8000  [PASS]  variant A won  |
+| codefeedback_0037 0.8000  [PASS]  variant A won  |
+| codefeedback_0038 0.8000  [PASS]  variant A won  |
+| codefeedback_0039 0.8000  [PASS]  variant B won  |
+| codefeedback_0002 0.7550  [PASS]  variant A won  |
+| codefeedback_0028 0.7550  [PASS]  variant B won  |
+| codefeedback_0034 0.7550  [PASS]  variant A won  |
+| codefeedback_0033 0.5000  [FAIL]  variant A won  |
+| codefeedback_0011 0.0000  [FAIL]  variant A won  |
++==================================================+
+
+Results saved to C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\data\phase3_results.json
+
+Exported 39 preference pairs to C:\Users\Swateya Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\data\preference_pairs.jsonl
+This file is ready for Phase 4 QLoRA training.
+

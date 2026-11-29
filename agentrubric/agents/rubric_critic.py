@@ -7,6 +7,8 @@ This node:
   3. Sets the winning rubric as the new active_rubric
 """
 
+import math
+
 from agentrubric.graph.state import AgentState
 from agentrubric.config import get_llm
 from langchain_core.messages import HumanMessage
@@ -40,7 +42,11 @@ def build_critic_prompt(
     task_short = truncate_response(task)
     response_short = truncate_response(response)
 
-    winner = "A" if score_a >= score_b else "B"
+    # NaN marks a variant that failed to score; it can never be the winner.
+    if math.isnan(score_b) or (not math.isnan(score_a) and score_a >= score_b):
+        winner = "A"
+    else:
+        winner = "B"
 
     return f"""You are a rubric expert. Compare these two rubrics for evaluating a response.
 
@@ -79,17 +85,27 @@ def rubric_critic_node(state: AgentState) -> dict:
     Returns:
         Dict with updated state keys
     """
-    score_a = state["score_variant_a"] or 0.0
-    score_b = state["score_variant_b"] or 0.0
+    score_a = state["score_variant_a"]
+    score_b = state["score_variant_b"]
 
-    if score_a >= score_b:
+    if score_a is None and score_b is None:
+        msg = "rubric_critic: skipped (both variants failed to score)"
+        logger.info(msg)
+        return {
+            "winning_rubric": "",
+            "critic_reasoning": "",
+            "run_history": [HumanMessage(content=msg)],
+        }
+
+    # An errored variant (score None) can never win.
+    if score_b is None or (score_a is not None and score_a >= score_b):
         winning_rubric = state["rubric_variant_a"]
         winner_label = "A"
+        winning_score = score_a
     else:
         winning_rubric = state["rubric_variant_b"]
         winner_label = "B"
-
-    winning_score = max(score_a, score_b)
+        winning_score = score_b
 
     llm = get_llm(temperature=0)
 
@@ -98,8 +114,8 @@ def rubric_critic_node(state: AgentState) -> dict:
         response=state["response"],
         rubric_a=state["rubric_variant_a"],
         rubric_b=state["rubric_variant_b"],
-        score_a=score_a,
-        score_b=score_b,
+        score_a=score_a if score_a is not None else float("nan"),
+        score_b=score_b if score_b is not None else float("nan"),
     )
 
     reasoning = llm.invoke([HumanMessage(content=prompt)]).content.strip()

@@ -12,8 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
+from agentrubric.paths import SAMPLE_RESPONSES, BENCHMARK_EVAL
 
 
 def prepare_codefeedback(output_path: str = None, num_samples: int = 120):
@@ -24,14 +23,14 @@ def prepare_codefeedback(output_path: str = None, num_samples: int = 120):
       output → response
 
     Args:
-        output_path: Path to save sample_responses.json. Defaults to data/sample_responses.json
+        output_path: Path to save sample_responses.json. Defaults to agentrubric/data/sample_responses.json
         num_samples: How many items to sample (100-150 recommended, default 120)
 
     Returns:
         Number of samples created
     """
     if output_path is None:
-        output_path = str(DATA_DIR / "sample_responses.json")
+        output_path = str(SAMPLE_RESPONSES)
 
     try:
         from datasets import load_dataset
@@ -106,7 +105,7 @@ def prepare_code_preference_eval(output_path: str = None, num_samples: int = 200
         Number of pairs saved (after filtering)
     """
     if output_path is None:
-        output_path = str(DATA_DIR / "code_preference_eval.jsonl")
+        output_path = str(BENCHMARK_EVAL)
 
     try:
         from datasets import load_dataset

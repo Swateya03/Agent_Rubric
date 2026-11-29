@@ -1,0 +1,104 @@
+python : Traceback (most recent call last):
+At line:1 char:78
++ ... ic_phase0"; python -m agentrubric.training.reward_trainer 2>&1 | Tee- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\Swateya 
+Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\agentrubric\training\reward_trainer.py", line 285, in <module>
+    final_dir = train(
+        data_path=args.data,
+        model_cfg=model_cfg,
+        train_cfg=train_cfg,
+    )
+  File "C:\Users\Swateya 
+Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\agentrubric\training\reward_trainer.py", line 166, in train
+    raise FileNotFoundError(
+    ...<2 lines>...
+    )
+FileNotFoundError: train.jsonl not found at C:\Users\Swateya 
+Gupta\OneDrive\Desktop\agentrubric\agentrubric_phase0\agentrubric\data\train.jsonl. Run: python 
+training/dataset_prep.py first.
+python : Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate 
+limits and faster downloads.
+At line:1 char:78
++ ... ic_phase0"; python -m agentrubric.training.reward_trainer 2>&1 | Tee- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: You ar...ster downloads.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:02<11:43,  2.09s/it]
+Loading weights:  36%|###6      | 123/338 [00:02<00:03, 68.60it/s]
+Loading weights:  43%|####2     | 145/338 [00:02<00:03, 63.71it/s]
+Loading weights:  47%|####7     | 160/338 [00:04<00:05, 30.43it/s]
+Loading weights:  51%|#####     | 171/338 [00:04<00:04, 33.81it/s]
+Loading weights:  54%|#####4    | 183/338 [00:04<00:04, 38.52it/s]
+Loading weights:  58%|#####7    | 195/338 [00:05<00:03, 40.95it/s]
+Loading weights:  61%|######1   | 207/338 [00:05<00:02, 43.92it/s]
+Loading weights:  65%|######4   | 219/338 [00:05<00:02, 49.24it/s]
+Loading weights:  68%|######8   | 231/338 [00:05<00:02, 51.67it/s]
+Loading weights:  71%|#######1  | 241/338 [00:05<00:01, 56.61it/s]
+Loading weights:  75%|#######5  | 255/338 [00:05<00:01, 62.37it/s]
+Loading weights:  79%|#######9  | 268/338 [00:06<00:00, 72.21it/s]
+Loading weights:  83%|########3 | 281/338 [00:06<00:00, 68.68it/s]
+Loading weights:  86%|########6 | 291/338 [00:06<00:00, 67.03it/s]
+Loading weights:  88%|########8 | 299/338 [00:06<00:00, 47.67it/s]
+Loading weights:  90%|######### | 305/338 [00:06<00:00, 43.30it/s]
+Loading weights:  93%|#########3| 315/338 [00:07<00:00, 39.41it/s]
+Loading weights:  97%|#########6| 327/338 [00:07<00:00, 45.56it/s]
+Loading weights: 100%|##########| 338/338 [00:07<00:00, 44.98it/s]
+[transformers] [1mQwen2ForSequenceClassification LOAD REPORT[0m from: Qwen/Qwen2-1.5B
+Key          | Status  | 
+-------------+---------+-
+score.weight | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your 
+downstream task.
+[transformers] warmup_ratio is deprecated and will be removed in v5.2. Use `warmup_steps` instead.
+
+Adding EOS to train dataset:   0%|          | 0/31 [00:00<?, ? examples/s]
+Adding EOS to train dataset: 100%|##########| 31/31 [00:00<00:00, 605.78 examples/s]
+
+Tokenizing train dataset:   0%|          | 0/31 [00:00<?, ? examples/s]
+Tokenizing train dataset:  39%|###8      | 12/31 [00:00<00:00, 108.80 examples/s]
+Tokenizing train dataset:  94%|#########3| 29/31 [00:00<00:00, 139.22 examples/s]
+Tokenizing train dataset: 100%|##########| 31/31 [00:00<00:00, 120.89 examples/s]
+
+Filtering train >512 tokens:   0%|          | 0/31 [00:00<?, ? examples/s]
+Filtering train >512 tokens: 100%|##########| 31/31 [00:00<00:00, 433.84 examples/s]
+
+Adding EOS to eval dataset:   0%|          | 0/8 [00:00<?, ? examples/s]
+Adding EOS to eval dataset: 100%|##########| 8/8 [00:00<00:00, 1966.39 examples/s]
+
+Tokenizing eval dataset:   0%|          | 0/8 [00:00<?, ? examples/s]
+Tokenizing eval dataset: 100%|##########| 8/8 [00:00<00:00, 185.16 examples/s]
+
+Filtering eval >512 tokens:   0%|          | 0/8 [00:00<?, ? examples/s]
+Filtering eval >512 tokens: 100%|##########| 8/8 [00:00<00:00, 1027.04 examples/s]
+[transformers] The tokenizer has new PAD/BOS/EOS tokens that differ from the model config and generation config. The 
+model config and generation config were aligned accordingly, being updated with the tokenizer's values. Updated 
+tokens: {'bos_token_id': None}.
+
+  0%|          | 0/3 [00:00<?, ?it/s]C:\Users\Swateya 
+Gupta\miniconda3\Lib\site-packages\torch\utils\data\dataloader.py:752: UserWarning: 'pin_memory' argument is set as 
+true but no accelerator is found, then device pinned memory won't be used.
+  super().__init__(loader)
+[transformers] `use_return_dict` is deprecated! Use `return_dict` instead!
+
+ 33%|###3      | 1/3 [02:03<04:07, 123.80s/it]
+ 67%|######6   | 2/3 [03:58<01:58, 118.64s/it]
+100%|##########| 3/3 [05:46<00:00, 113.56s/it]
+                                              
+
+100%|##########| 3/3 [05:47<00:00, 113.56s/it]
+100%|##########| 3/3 [05:47<00:00, 115.81s/it]
+{'train_runtime': '347.4', 'train_samples_per_second': '0.026', 'train_steps_per_second': '0.009', 'train_loss': '0.4177', 'num_tokens': '8619', 'min_reward': '1.457', 'mean_reward': '2.656', 'max_reward': '3.854', 'accuracy': '0.6667', 'margin': '2.054', 'epoch': '3'}
+
+Done. Checkpoint at: checkpoints\final

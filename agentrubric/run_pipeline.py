@@ -14,12 +14,12 @@ from agentrubric.graph.graph import run_graph, print_graph_result
 from agentrubric.flywheel.preference_store import PreferenceStore
 from agentrubric.constants import DEFAULT_HACK_THRESHOLD, DEFAULT_MAX_ITERATIONS
 from agentrubric.utils import truncate_task
-from agentrubric.logger import get_logger, configure_log_level
+from agentrubric.logger import get_logger, configure_log_level, add_file_handler
 
 logger = get_logger(__name__)
 
-PROJECT_ROOT = Path(__file__).parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
+from agentrubric.paths import SAMPLE_RESPONSES, PIPELINE_RESULTS, PREFERENCE_DB, PREFERENCE_PAIRS_JSONL, PIPELINE_DIR
+from agentrubric.constants import GOLD_MIN_STD
 
 
 def _categorise_error(e: Exception) -> str:
@@ -132,24 +132,35 @@ def _format_result(
     Returns:
         Result dict suitable for JSON serialisation and summary reporting.
     """
-    score_a = final_state["score_variant_a"] or 0.0
-    score_b = final_state["score_variant_b"] or 0.0
+    # None means "missing / errored" and is written to JSON as null.
+    # It is never replaced by 0.0, which would look like a real score.
+    r4 = lambda x: None if x is None else round(x, 4)
+    score_a = final_state["score_variant_a"]
+    score_b = final_state["score_variant_b"]
     current_result = final_state["current_result"]
+    if score_a is None and score_b is None:
+        winning_variant = None
+    elif score_b is None or (score_a is not None and score_a >= score_b):
+        winning_variant = "A"
+    else:
+        winning_variant = "B"
 
     return {
         "sample_id": sample["id"],
         "task": truncate_task(sample["task"]),
-        "score_variant_a": round(score_a, 4),
-        "score_variant_b": round(score_b, 4),
-        "final_score": round(current_result.overall_score, 4)
-            if current_result else 0.0,
+        "score_variant_a": r4(score_a),
+        "score_variant_b": r4(score_b),
+        "final_score": r4(current_result.overall_score) if current_result else None,
         "passed": current_result.passed if current_result else False,
-        "winning_variant": "A" if score_a >= score_b else "B",
+        "winning_variant": winning_variant,
         "critic_reasoning": final_state["critic_reasoning"],
         "elapsed_seconds": round(elapsed, 2),
         "thread_id": thread_id,
-        "gold_score": round(final_state["gold_score"] or 0.0, 4),
-        "divergence_score": round(final_state["divergence_score"] or 0.0, 4),
+        "gold_score": r4(final_state["gold_score"]),
+        "gold_reasoning": final_state.get("gold_reasoning", ""),
+        "gold_error": final_state.get("gold_error", ""),
+        "scoring_error": final_state.get("scoring_error", ""),
+        "divergence_score": r4(final_state["divergence_score"]),
         "hack_detected": final_state["hack_detected"],
         "hack_count": final_state["hack_count"],
         "transcript_quality": round(
@@ -157,6 +168,7 @@ def _format_result(
         ),
         "transcript_flagged": final_state["transcript_flagged"],
         "preference_saved": final_state["preference_pair_saved"],
+        "preference_skip_reason": final_state.get("preference_skip_reason", ""),
     }
 
 
@@ -177,19 +189,19 @@ def _format_error_result(sample: dict, e: Exception) -> dict:
     return {
         "sample_id": sample["id"],
         "task": truncate_task(sample["task"]),
-        "score_variant_a": 0.0,
-        "score_variant_b": 0.0,
-        "final_score": 0.0,
+        "score_variant_a": None,
+        "score_variant_b": None,
+        "final_score": None,
         "passed": False,
         "winning_variant": None,
         "critic_reasoning": "",
         "elapsed_seconds": 0.0,
         "thread_id": "",
-        "gold_score": 0.0,
-        "divergence_score": 0.0,
+        "gold_score": None,
+        "divergence_score": None,
         "hack_detected": False,
         "hack_count": 0,
-        "transcript_quality": 0.0,
+        "transcript_quality": None,
         "transcript_flagged": False,
         "preference_saved": False,
         "error_type": _categorise_error(e),
@@ -202,6 +214,7 @@ def run_all_samples(
     verbose: bool = False,
     hack_threshold: float = DEFAULT_HACK_THRESHOLD,
     max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    sleep_seconds: float = 15.0,
 ) -> list[dict]:
     """Run all samples through the graph pipeline (Phase 2 + Phase 3).
 
@@ -221,10 +234,10 @@ def run_all_samples(
         sample_id = sample.get("id", f"sample_{i}")
         logger.info("Processing %s (%d/%d)...", sample_id, i, total)
 
-        # Rate limit: wait 15 seconds between samples (Groq free tier: 6000 TPM)
-        if i > 1:
-            logger.debug("Waiting 15s to respect Groq rate limits...")
-            time.sleep(15)
+        # Rate limit: wait between samples (Groq free tier is token-per-minute limited)
+        if i > 1 and sleep_seconds > 0:
+            logger.debug("Waiting %.0fs to respect Groq rate limits...", sleep_seconds)
+            time.sleep(sleep_seconds)
 
         try:
             final_state, thread_id, elapsed = _process_single_sample(
@@ -237,12 +250,13 @@ def run_all_samples(
                 print_graph_result(final_state)
             else:
                 logger.info(
-                    "  %s: score=%.4f, gold=%.4f, hack=%s, saved=%s",
+                    "  %s: score=%s, gold=%s, hack=%s, saved=%s %s",
                     sample_id,
                     result["final_score"],
                     result["gold_score"],
                     result["hack_detected"],
                     result["preference_saved"],
+                    result["preference_skip_reason"],
                 )
 
         except Exception as e:
@@ -261,17 +275,15 @@ def print_summary_report(results: list[dict]) -> None:
     pass_count = sum(1 for r in results if r["passed"])
     fail_count = total - pass_count
     pass_pct = (pass_count / total * 100) if total > 0 else 0
-    avg_score = sum(r["final_score"] for r in results) / total if total > 0 else 0
-    avg_time = sum(r["elapsed_seconds"] for r in results) / total if total > 0 else 0
+    mean = lambda xs: (sum(xs) / len(xs)) if xs else float("nan")
+    avg_score = mean([r["final_score"] for r in results if r["final_score"] is not None])
+    avg_time = mean([r["elapsed_seconds"] for r in results])
+    errored = sum(1 for r in results if r.get("error_type") or r.get("gold_error") or r.get("scoring_error"))
 
     # Phase 3 stats
     pairs_saved = sum(1 for r in results if r.get("preference_saved", False))
     hacks_detected = sum(1 for r in results if r.get("hack_detected", False))
-    avg_divergence = (
-        sum(r.get("divergence_score", 0.0) for r in results) / total
-        if total > 0
-        else 0.0
-    )
+    avg_divergence = mean([r["divergence_score"] for r in results if r.get("divergence_score") is not None])
     flagged_count = sum(1 for r in results if r.get("transcript_flagged", False))
 
     print()
@@ -281,6 +293,7 @@ def print_summary_report(results: list[dict]) -> None:
     print(f"|  Samples run    : {total:<37}|")
     print(f"|  Passed         : {pass_count} ({pass_pct:.0f}%)".ljust(51) + "|")
     print(f"|  Failed         : {fail_count:<37}|")
+    print(f"|  Errored        : {errored:<37}|")
     print(f"|  Avg score      : {avg_score:.4f}".ljust(51) + "|")
     print(f"|  Avg time/sample: {avg_time:.1f}s".ljust(51) + "|")
     print("+" + "=" * 50 + "+")
@@ -293,17 +306,41 @@ def print_summary_report(results: list[dict]) -> None:
     print("| Per-sample breakdown (sorted by score):         |")
     print("+" + "=" * 50 + "+")
 
-    sorted_results = sorted(results, key=lambda r: r["final_score"], reverse=True)
+    sorted_results = sorted(
+        results, key=lambda r: -1.0 if r["final_score"] is None else r["final_score"], reverse=True
+    )
 
     for result in sorted_results:
         sample_id = result["sample_id"]
         score = result["final_score"]
+        score_txt = "ERROR " if score is None else f"{score:.4f}"
         status = "[PASS]" if result["passed"] else "[FAIL]"
         variant = result["winning_variant"] or "N/A"
-        line = f"| {sample_id:<13} {score:.4f}  {status}  variant {variant} won".ljust(51) + "|"
+        line = f"| {sample_id:<13} {score_txt}  {status}  variant {variant} won".ljust(51) + "|"
         print(line)
 
     print("+" + "=" * 50 + "+")
+
+
+def warn_if_gold_degenerate(results: list[dict]) -> None:
+    """Warn loudly if the gold judge gave (nearly) the same score to everything.
+
+    A constant gold score means the closer-to-gold labels carry no information
+    about quality (this happened in the legacy run: all 39 gold scores = 0.8).
+    """
+    golds = [r["gold_score"] for r in results if r.get("gold_score") is not None]
+    if len(golds) < 2:
+        return
+    m = sum(golds) / len(golds)
+    std = (sum((g - m) ** 2 for g in golds) / (len(golds) - 1)) ** 0.5
+    if std < GOLD_MIN_STD:
+        msg = (
+            f"WARNING: gold scores have std {std:.4f} < {GOLD_MIN_STD} over {len(golds)} samples "
+            f"(mean {m:.3f}). The gold judge is not discriminating; preference labels "
+            "derived from it are unreliable."
+        )
+        logger.warning(msg)
+        print(msg)
 
 
 def main():
@@ -313,12 +350,12 @@ def main():
     )
     parser.add_argument(
         "--data",
-        default=str(DATA_DIR / "sample_responses.json"),
+        default=str(SAMPLE_RESPONSES),
         help="Path to samples JSON file",
     )
     parser.add_argument(
         "--output",
-        default=str(DATA_DIR / "phase3_results.json"),
+        default=str(PIPELINE_RESULTS),
         help="Path to save results JSON",
     )
     parser.add_argument(
@@ -339,6 +376,18 @@ def main():
         help="If set, export preference pairs to JSONL for Phase 4 training",
     )
     parser.add_argument(
+        "--reset-db",
+        action="store_true",
+        help=f"Delete the preference database ({PREFERENCE_DB}) before running, "
+        "so pairs from earlier runs are not mixed into this run's export",
+    )
+    parser.add_argument(
+        "--sleep",
+        type=float,
+        default=15.0,
+        help="Seconds to wait between samples (Groq free-tier rate limit). Default 15.",
+    )
+    parser.add_argument(
         "--verbose",
         action="store_true",
         help="Print detailed results for each sample",
@@ -352,6 +401,18 @@ def main():
     args = parser.parse_args()
 
     configure_log_level(verbose=args.verbose, quiet=args.quiet)
+    add_file_handler(PIPELINE_DIR / "pipeline.log")
+
+    from agentrubric.config import GROQ_API_KEY
+    if not GROQ_API_KEY:
+        raise SystemExit(
+            "GROQ_API_KEY is not set. Copy .env.example to .env and add your key. "
+            "(Refusing to run: every LLM call would fail and no real scores would be produced.)"
+        )
+
+    if args.reset_db and PREFERENCE_DB.exists():
+        PREFERENCE_DB.unlink()
+        logger.info("Deleted %s (--reset-db)", PREFERENCE_DB)
 
     logger.info("Loading samples...")
     samples = load_samples(args.data)
@@ -363,9 +424,11 @@ def main():
         verbose=args.verbose,
         hack_threshold=args.hack_threshold,
         max_iterations=args.max_iterations,
+        sleep_seconds=args.sleep,
     )
 
     print_summary_report(results)
+    warn_if_gold_degenerate(results)
     print()
 
     output_path = Path(args.output)
@@ -377,10 +440,10 @@ def main():
     # Export preference pairs if requested
     if args.export_pairs:
         store = PreferenceStore()
-        export_path = DATA_DIR / "preference_pairs.jsonl"
+        export_path = PREFERENCE_PAIRS_JSONL
         n = store.export_jsonl(str(export_path))
         print(f"Exported {n} preference pairs to {export_path}")
-        print("This file is ready for Phase 4 QLoRA training.")
+        print("Next: python -m agentrubric.training.dataset_prep  (makes train/eval splits)")
         print()
 
 

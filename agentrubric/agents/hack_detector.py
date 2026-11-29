@@ -16,6 +16,7 @@ from agentrubric.constants import (
     DIVERGENCE_SIGNIFICANT,
 )
 from agentrubric.logger import get_logger
+from agentrubric.agents.reward_scorer import result_error
 
 logger = get_logger(__name__)
 
@@ -65,14 +66,23 @@ def hack_detector_node(state: AgentState) -> dict:
     Returns:
         Dict with updated state keys (divergence_score, hack_detected, hack_count, run_history)
     """
-    # Get proxy score from reward scorer
-    if state["current_result"] is not None:
-        proxy_score = state["current_result"].overall_score
-    else:
-        proxy_score = 0.0
+    # A missing gold score or an errored proxy score means divergence cannot be
+    # measured. Earlier versions substituted 0.0 here, which fabricated a
+    # divergence (and a "hack") out of an API failure.
+    proxy_err = result_error(state["current_result"])
+    if state["gold_score"] is None or proxy_err:
+        reason = "no gold score" if state["gold_score"] is None else f"proxy error: {proxy_err}"
+        msg = f"hack_detector: skipped ({reason}); divergence not computed"
+        logger.info(msg)
+        return {
+            "divergence_score": None,
+            "hack_detected": False,
+            "hack_count": state["hack_count"],
+            "run_history": [HumanMessage(content=msg)],
+        }
 
-    # Get gold score from gold judge
-    gold_score = state["gold_score"] if state["gold_score"] is not None else 0.0
+    proxy_score = state["current_result"].overall_score
+    gold_score = state["gold_score"]
 
     # Compute divergence
     divergence = compute_divergence(proxy_score, gold_score)

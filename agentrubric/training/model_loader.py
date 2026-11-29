@@ -1,22 +1,16 @@
 """
 Model Loader for Phase 4 Reward Model Training.
 
-Loads base model with 4-bit quantization, applies LoRA, and provides inference utilities.
-Optimized for RTX 3050 4GB VRAM.
+Loads the base model in float32 (no quantization), applies LoRA, and provides
+inference utilities.
 """
 
 import torch
 from transformers import (
     AutoTokenizer,
     AutoModelForSequenceClassification,
-    BitsAndBytesConfig,
 )
 from peft import get_peft_model, PeftModel
-import os
-import sys
-
-# Add parent directory to path for imports
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from agentrubric.training.lora_config import ModelConfig, get_lora_config
 from agentrubric.logger import get_logger
@@ -130,7 +124,7 @@ def load_for_inference(checkpoint_dir: str, model_cfg: ModelConfig = None):
 
 
 if __name__ == "__main__":
-    from training.lora_config import print_lora_summary
+    from agentrubric.training.lora_config import print_lora_summary
 
     print("=" * 70)
     print("Model Loader Smoke Test")
