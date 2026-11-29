@@ -140,10 +140,12 @@ def call_llm(prompt: str) -> str:
         return result
     except RateLimitError as e:
         logger.error("LLM rate limit: %s", e)
-        raise RuntimeError("Groq rate limit hit — wait 60s and retry")
+        # Keep Groq's own message: it says WHICH limit (per minute vs per day) and
+        # when to retry. run_pipeline needs that text to stop at the daily cap.
+        raise RuntimeError(f"Groq rate limit hit: {e}")
     except AuthenticationError as e:
         logger.error("LLM authentication: %s", e)
-        raise RuntimeError("Invalid GROQ_API_KEY — check your .env file")
+        raise RuntimeError(f"Invalid GROQ_API_KEY — check your .env file ({e})")
     except Exception as e:
         logger.error("LLM call failed: %s: %s", type(e).__name__, e)
         raise RuntimeError(f"LLM call failed: {type(e).__name__}: {e}")
