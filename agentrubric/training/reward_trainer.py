@@ -128,6 +128,7 @@ def build_reward_config(train_cfg: TrainingConfig) -> RewardConfig:
         optim=train_cfg.optim,
         logging_steps=logging_steps,
         eval_steps=eval_steps,
+        save_strategy=train_cfg.save_strategy,
         save_steps=train_cfg.save_steps,
         save_total_limit=train_cfg.save_total_limit,
         load_best_model_at_end=False,
@@ -328,6 +329,9 @@ def train(
         },
         "length_stats": length_stats,
         "train_loss": getattr(train_output, "training_loss", None),
+        "train_runtime_s": (getattr(train_output, "metrics", None) or {}).get("train_runtime"),
+        "peak_gpu_memory_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2) if torch.cuda.is_available() else None,
+        "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "seed": train_cfg.seed,
         "quick_test": train_cfg.quick_test,
         "split_manifest": {

@@ -72,7 +72,7 @@ htmlcov/
 .ipynb_checkpoints/
 *.ipynb
 # Keep the Colab training notebook — intentionally committed
-!agentrubric/training/train.ipynb
+!notebooks/phase_c_colab.ipynb
 
 # OS
 Thumbs.db

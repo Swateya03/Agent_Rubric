@@ -23,6 +23,10 @@ logger = get_logger(__name__)
 # Single source of truth for model name — override via GROQ_MODEL env var
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+# The Groq client retries 429s / transient errors itself (honouring retry-after).
+# A long free-tier run hits the 6000 tokens/min limit often, so allow more retries.
+GROQ_MAX_RETRIES = int(os.getenv("GROQ_MAX_RETRIES", "8"))
+GROQ_TIMEOUT_S = float(os.getenv("GROQ_TIMEOUT_S", "120"))
 
 if not GROQ_API_KEY:
     logger.warning(
@@ -52,5 +56,7 @@ def get_llm(temperature: float = 0) -> ChatGroq:
             model=GROQ_MODEL,
             temperature=temperature,
             api_key=GROQ_API_KEY,
+            max_retries=GROQ_MAX_RETRIES,
+            request_timeout=GROQ_TIMEOUT_S,
         )
     return _llm_cache[temperature]

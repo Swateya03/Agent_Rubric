@@ -10,7 +10,7 @@ PY ?= python
 SMALL  = agentrubric/data/sample_responses_small.json
 FULL   = agentrubric/data/sample_responses.json
 
-.PHONY: help run verbose quiet export pairs splits train train-smoke eval eval-mock report verify test test-integration clean
+.PHONY: help run verbose quiet export pairs splits train train-smoke eval eval-mock cv report verify test test-integration clean
 
 help:
 	@echo ""
@@ -28,6 +28,7 @@ help:
 	@echo "    make train-smoke  10-step trainer plumbing check (not a result)"
 	@echo "    make eval       Pairwise accuracy on held-out pairs + benchmark"
 	@echo "    make eval-mock  Same, with a fake scorer (plumbing check, no model)"
+	@echo "    make cv         5-fold cross-validated accuracy on the exported pairs"
 	@echo "    make report     HTML report from training + eval outputs"
 	@echo ""
 	@echo "  Development:"
@@ -63,6 +64,9 @@ eval:
 
 eval-mock:
 	$(PY) -m agentrubric.experiments.run_experiment --mock
+
+cv:
+	$(PY) -m agentrubric.experiments.cross_validate --name main --folds 5
 
 report:
 	$(PY) -m agentrubric.dashboard.visualize

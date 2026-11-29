@@ -8,6 +8,7 @@ Runs all samples through the multi-agent LangGraph system:
 
 import json
 import argparse
+import shutil
 import time
 from pathlib import Path
 from agentrubric.graph.graph import run_graph, print_graph_result
@@ -215,6 +216,7 @@ def run_all_samples(
     hack_threshold: float = DEFAULT_HACK_THRESHOLD,
     max_iterations: int = DEFAULT_MAX_ITERATIONS,
     sleep_seconds: float = 15.0,
+    on_result=None,
 ) -> list[dict]:
     """Run all samples through the graph pipeline (Phase 2 + Phase 3).
 
@@ -223,6 +225,9 @@ def run_all_samples(
         verbose: If True, print detailed results for each sample
         hack_threshold: Divergence threshold above which a hack is flagged
         max_iterations: Maximum hack detection loops before giving up
+        sleep_seconds: Pause between samples (Groq free-tier rate limit)
+        on_result: Optional callback(result_dict) after each sample, used by
+            main() to save progress incrementally so a crash loses nothing.
 
     Returns:
         List of result dicts with scores and metadata
@@ -262,7 +267,33 @@ def run_all_samples(
         except Exception as e:
             results.append(_format_error_result(sample, e))
 
+        if on_result is not None:
+            on_result(results[-1])
+
     return results
+
+
+def result_is_complete(r: dict) -> bool:
+    """A sample is done if it ran without any LLM/scoring error.
+
+    Flagged transcripts, ties and hacks are complete (re-running gives the same
+    answer); errored samples are retried by --resume.
+    """
+    return not (r.get("error_type") or r.get("gold_error") or r.get("scoring_error"))
+
+
+def load_previous_results(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, list) else []
+
+
+def merge_results(previous: list[dict], new: list[dict], order: list[str]) -> list[dict]:
+    """Newest result per sample_id wins; output follows the input sample order."""
+    by_id = {r["sample_id"]: r for r in previous}
+    by_id.update({r["sample_id"]: r for r in new})
+    return [by_id[i] for i in order if i in by_id]
 
 
 def print_summary_report(results: list[dict]) -> None:
@@ -382,6 +413,24 @@ def main():
         "so pairs from earlier runs are not mixed into this run's export",
     )
     parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Keep results already in --output and only run samples that are missing "
+        "or errored. Progress is saved after every sample either way.",
+    )
+    parser.add_argument(
+        "--db-backup",
+        default=None,
+        help="After every sample, copy the preference DB to this path (e.g. on Google Drive). "
+        "If the DB is missing locally but the backup exists, it is restored first.",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Process at most this many pending samples in this invocation",
+    )
+    parser.add_argument(
         "--sleep",
         type=float,
         default=15.0,
@@ -411,31 +460,67 @@ def main():
 
     add_file_handler(PIPELINE_DIR / "pipeline.log")
 
+    if args.reset_db and args.resume:
+        raise SystemExit("--reset-db and --resume contradict each other; pick one.")
     if args.reset_db and PREFERENCE_DB.exists():
         PREFERENCE_DB.unlink()
         logger.info("Deleted %s (--reset-db)", PREFERENCE_DB)
 
+    backup = Path(args.db_backup) if args.db_backup else None
+    if backup and backup.exists() and not PREFERENCE_DB.exists() and not args.reset_db:
+        PREFERENCE_DB.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(backup, PREFERENCE_DB)
+        logger.info("Restored preference DB from backup %s", backup)
+
     logger.info("Loading samples...")
     samples = load_samples(args.data)
+    order = [s["id"] for s in samples]
     logger.info("Loaded %d samples from %s", len(samples), args.data)
 
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    previous = load_previous_results(output_path) if args.resume else []
+    done = {r["sample_id"] for r in previous if result_is_complete(r)}
+    pending = [s for s in samples if s["id"] not in done]
+    if args.limit is not None:
+        pending = pending[: args.limit]
+    logger.info("Already complete: %d, to run now: %d", len(done & set(order)), len(pending))
+
+    new_results: list[dict] = []
+
+    def save_progress(result: dict) -> None:
+        new_results.append(result)
+        merged = merge_results(previous, new_results, order)
+        tmp = output_path.with_suffix(output_path.suffix + ".tmp")
+        tmp.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+        tmp.replace(output_path)  # atomic: a disconnect never leaves a half-written file
+        if backup and PREFERENCE_DB.exists():
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            btmp = backup.with_suffix(backup.suffix + ".tmp")
+            shutil.copy2(PREFERENCE_DB, btmp)  # store connections are closed after each write
+            btmp.replace(backup)
+
     logger.info("Running pipeline...")
-    results = run_all_samples(
-        samples,
+    run_all_samples(
+        pending,
         verbose=args.verbose,
         hack_threshold=args.hack_threshold,
         max_iterations=args.max_iterations,
         sleep_seconds=args.sleep,
+        on_result=save_progress,
     )
+    results = merge_results(previous, new_results, order)
+    output_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
     print_summary_report(results)
     warn_if_gold_degenerate(results)
     print()
-
-    output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
-    print(f"Results saved to {output_path}")
+    n_incomplete = sum(1 for r in results if not result_is_complete(r))
+    n_missing = len(order) - len(results)
+    print(f"Results saved to {output_path}  "
+          f"(complete {len(results) - n_incomplete}/{len(order)}, errored {n_incomplete}, not run {n_missing})")
+    if n_incomplete or n_missing:
+        print("Re-run with --resume to retry errored / missing samples.")
     print()
 
     # Export preference pairs if requested

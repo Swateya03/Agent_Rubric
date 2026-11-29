@@ -51,7 +51,7 @@ A LangGraph multi-agent system that designs, scores and iterates on reward rubri
 ```bash
 pip install -r requirements.txt
 cp .env.example .env        # add GROQ_API_KEY (free at console.groq.com)
-make test                   # 129 tests, no API key or network needed
+make test                   # all tests run without an API key or network
 make run                    # 3-sample pipeline run
 ```
 
@@ -63,6 +63,7 @@ make run                    # 3-sample pipeline run
 | 🧠 Train the reward model (GPU recommended) | `make train` |
 | 🔧 10-step trainer plumbing check | `make train-smoke` |
 | 📊 Pairwise-accuracy evaluation | `make eval` (`make eval-mock` = fake scorer, plumbing only) |
+| 🔁 5-fold cross-validated accuracy | `make cv` |
 | 🖼 HTML report | `make report` |
 | ✅ Tests / code checks | `make test` / `make verify` |
 
@@ -161,10 +162,20 @@ The first version chose the *higher*-scoring rubric, which rewards lenient rubri
 
 | Eval set | What it tests | Reward model | Random | Prefer-longer |
 |---|---|---|---|---|
-| Held-out rubric pairs | In-distribution: the main result | *pending* | *pending* | *pending* |
+| Held-out rubric pairs (5-fold CV) | In-distribution: the main result | *pending* | *pending* | *pending* |
 | Code-Preference-Pairs (200) | **Out-of-distribution transfer**: response pairs, not rubric pairs | *pending* | *pending* | *pending* |
 
 > **Reading the benchmark.** The model is trained to compare *rubrics*, and the benchmark compares *code responses*, so chance level is the expected outcome there. The benchmark is also length-biased: the chosen response is longer in 75% of pairs (`scripts/audit_legacy_run.py`). Prefer-longer is therefore the baseline to beat, not 0.5.
+
+### ▶️ Reproducing the results (Colab)
+
+[`notebooks/phase_c_colab.ipynb`](notebooks/phase_c_colab.ipynb) runs everything on a free T4 and saves to Google Drive:
+
+1. 120 CodeFeedback samples through the pipeline. This is resumable across sessions, and the Groq key comes from Colab secrets.
+2. A check that the gold judge now discriminates.
+3. Export of the pairs with and without hacked samples.
+4. **5-fold cross-validation**, so every pair is tested exactly once by a model that never saw it.
+5. A zip of the results.
 
 ---
 
@@ -182,16 +193,17 @@ agentrubric/
 │   └── benchmarks/code_preference_eval.jsonl   # 200 response pairs (OOD test)
 ├── agents/  eval/  flywheel/  graph/  retrieval/  rubrics/
 ├── training/            # dataset_prep, reward_trainer, reward_inference, lora_config, monitor
-├── experiments/         # run_experiment.py (pairwise accuracy)
+├── experiments/         # run_experiment.py (pairwise accuracy), cross_validate.py (k-fold)
 ├── dashboard/           # visualize.py (HTML report)
 ├── preprocessing/       # dataset download/preparation
-└── tests/               # 129 tests, Groq replaced by a local fake
+└── tests/               # Groq replaced by a local fake; no API key needed
 
 outputs/                 # generated, git-ignored (or $AGENTRUBRIC_OUTPUTS_DIR)
 ├── pipeline/            # pipeline_results.json, preference_pairs.db, pipeline.log
 ├── training/            # checkpoints/final/, logs/, plots/
 └── evaluation/          # eval_results.json, pairs_*.csv, report.html, evaluation.log
 
+notebooks/phase_c_colab.ipynb   # end-to-end Colab run (pipeline → CV → zip)
 docs/
 ├── AUDIT.md             # what was wrong with the first run and what changed
 └── legacy_run/          # small text evidence from the first run
@@ -224,7 +236,7 @@ scripts/
 - **LLM labels.** The gold judge is Llama-3.1-8B. Labels are only as good as that judge, so checking it against human labels on a sample would show how far to trust it.
 - **Small reward model.** Qwen2-1.5B with LoRA; the code is model-agnostic.
 - **Rubric vs. response preference.** The reward model scores rubrics, not responses, so a response-level benchmark only tests transfer.
-- **Open question.** Should hacked samples be kept as training pairs? Under closer-to-gold labels they are correctly labelled (see AUDIT §3).
+- **Hacked samples.** They are stored with a flag. Results will be reported both without them (main) and with them.
 
 ---
 

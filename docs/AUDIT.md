@@ -228,17 +228,29 @@ be read against that baseline, not against 0.5.
   * All of these numbers come from a random tiny model and mean nothing; they
     only show the code path works.
 
-## 3. Not done yet (next phases)
+## 3. Phase C (in progress): what was added for the real run
 
-* **Regenerate preference pairs.** Run the 40 samples through the fixed
-  pipeline with real Groq calls (`make export`), then check that gold scores
-  now vary.
-* **Train on GPU.** Train with `max_length` 2048 (`make splits && make train`).
-  fp32 Qwen2-1.5B at 2048 tokens has not been memory-tested on a T4 yet.
-* **Evaluate.** Run `make eval` and report held-out accuracy and the benchmark
-  transfer number with their baselines.
-* **Open question.** Should hacked samples be *kept*? Under the closer-to-gold
-  rule, a hacked sample gives a correctly-labelled pair (lenient rubric =
-  rejected), which may be exactly the signal a hack-resistant reward model
-  needs. `SKIP_HACKED_PAIRS` in `constants.py` controls this and is currently
-  `True`.
+* **Robust long runs.**
+  * The Groq client retries with backoff (`GROQ_MAX_RETRIES`, default 8).
+  * `run_pipeline --resume` saves results after every sample, skips finished
+    samples and retries errored ones.
+  * `--db-backup` keeps the SQLite DB on local disk and copies it to Drive
+    after every sample, then restores it in a new session.
+* **Hacked pairs.** They are stored with `hack_detected = 1`; `export --include-hacked`
+  decides whether they are used. Results will be reported both ways (agreed).
+* **5-fold cross-validation** (`experiments/cross_validate.py`).
+  * Folds are grouped by sample.
+  * Training and testing run per fold, and a finished fold is skipped on re-run.
+  * Pooled accuracy has a bootstrap CI, alongside per-fold accuracies, the
+    baselines, and benchmark transfer per fold.
+  * The CI resamples pairs only, so it does not include training-run variance.
+* **Notebook.** `notebooks/phase_c_colab.ipynb` replaces the stale
+  `training/train.ipynb`.
+* **Training record.** It now includes runtime, peak GPU memory and GPU name.
+
+Still unverified until the Colab run:
+
+* memory and time on a T4 at 2048 tokens,
+* whether the de-anchored gold judge discriminates (the notebook stops at a
+  gate if std < 0.02),
+* Groq's daily limits for 120 samples.
