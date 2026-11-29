@@ -159,3 +159,31 @@ def test_pipeline_stops_cleanly_at_daily_limit(fake_llm, tmp_path, monkeypatch, 
     saved = json.loads(out.read_text())
     assert [r["sample_id"] for r in saved] == [s["id"] for s in samples[:3]]
     assert sum(rp.result_is_complete(r) for r in saved) == 2
+
+
+def test_scorer_daily_limit_message_is_preserved_and_stops_run(monkeypatch):
+    """Regression: the scorer used to replace Groq's 429 text with a generic
+    message, so the pipeline could not see it was the DAILY cap and kept
+    burning gold-judge tokens on samples that could not be scored."""
+    import groq
+    import httpx
+    from agentrubric import rubric_scorer
+    import agentrubric.run_pipeline as rp
+
+    msg = ("Rate limit reached for model `openai/gpt-oss-20b` in organization `org_x` on tokens per "
+           "day (TPD): Limit 200000, Used 199413, Requested 1741. Please try again in 8m18.6s.")
+    req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    err = groq.RateLimitError(msg, response=httpx.Response(429, request=req), body=None)
+
+    from langchain_core.runnables import RunnableLambda
+
+    def boom(_):
+        raise err
+
+    monkeypatch.setattr(rubric_scorer, "get_llm", lambda **kw: RunnableLambda(boom))
+    with pytest.raises(RuntimeError) as ei:
+        rubric_scorer.call_llm("prompt")
+    assert "tokens per day" in str(ei.value)
+    assert rp._daily_limit_text({"scoring_error": f"variant_a: {ei.value}"})
+    s = rp._limit_summary(str(ei.value))
+    assert "openai/gpt-oss-20b" in s and "Used 199413" in s and "8m18.6s" in s

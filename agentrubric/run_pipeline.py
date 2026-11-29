@@ -273,8 +273,9 @@ def run_all_samples(
         daily = _daily_limit_text(results[-1])
         if daily:
             raise DailyLimitReached(
-                f"Stopping: Groq daily limit reached at {sample_id} ({daily[:200]}). "
-                "Progress is saved. Re-run with --resume after the limit resets (UTC day)."
+                f"Stopping: Groq daily limit reached at {sample_id} ({_limit_summary(daily)}). "
+                "Progress is saved. The daily budget refills gradually (rolling window); "
+                "re-run with --resume later — a few hours gives a partial batch, a day a full one."
             )
         fatal = _fatal_error_text(results[-1])
         if fatal:
@@ -292,6 +293,19 @@ class FatalLLMError(RuntimeError):
 
 class DailyLimitReached(RuntimeError):
     """Groq tokens/requests-per-day cap hit; remaining samples must wait."""
+
+
+def _limit_summary(text: str) -> str:
+    """'model X: Limit 200000, Used 199413, ... Please try again in 8m18s' (best effort)."""
+    import re
+
+    model = re.search(r"model `([^`]+)`", text)
+    usage = re.search(r"(Limit \d+, Used \d+, Requested \d+)", text)
+    wait = re.search(r"try again in ([0-9hms.]+)", text)
+    parts = [f"model {model.group(1)}" if model else "",
+             usage.group(1) if usage else "",
+             f"Groq says retry in {wait.group(1)}" if wait else ""]
+    return "; ".join(p for p in parts if p) or text[:200]
 
 
 def _daily_limit_text(r: dict) -> str:

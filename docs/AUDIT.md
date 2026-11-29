@@ -279,3 +279,19 @@ Fixes:
   * It stops cleanly (exit code 3) when the daily token cap is hit.
   * The notebook halts on any failed step instead of carrying on with empty data.
 * **Robust parsing.** JSON is extracted even if a model adds prose or `<think>` blocks.
+
+### 3.2 Second attempt (2026-11-29): 46 samples, then the daily cap
+
+The gold judge discriminates now: on the first 40 samples the std of gold
+scores is 0.28, versus 0 in the legacy run. The run stopped at Groq's daily
+token cap on `openai/gpt-oss-120b`.
+
+**Bug found.** The scorer (`gpt-oss-20b`) hit *its* daily cap first, but
+`rubric_scorer.call_llm` replaced Groq's 429 text with a generic "rate limit
+hit". The pipeline therefore could not tell that it was a daily limit and kept
+going. For 31 more samples it spent gold-judge and designer tokens before
+failing at scoring.
+
+**Fix.** Groq's message is now preserved, so the run stops at the first
+daily-limit error on any model. The stop message shows the model, its usage
+and Groq's retry time. The limit is a rolling window, not a midnight reset.
