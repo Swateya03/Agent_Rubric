@@ -89,3 +89,10 @@ STORE_HACKED_PAIRS = True
 # labelled (the lenient rubric is "rejected"), and they may be the most
 # informative ones. export_jsonl(include_hacked=...) decides whether they enter
 # a training set; Phase C reports results both ways.
+
+import os as _os
+
+CRITIC_USE_LLM = _os.getenv("AGENTRUBRIC_CRITIC_LLM", "0") == "1"
+# rubric_critic's one-sentence explanation is never used for labels or routing.
+# Off by default to save Groq tokens (the free tier has a per-day token cap per
+# model); set AGENTRUBRIC_CRITIC_LLM=1 to get the LLM's explanation back.

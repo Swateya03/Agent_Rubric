@@ -14,6 +14,7 @@ from agentrubric.config import get_llm
 from agentrubric.retrieval.bm25_retriever import RubricRetriever
 from langchain_core.messages import HumanMessage
 from agentrubric.logger import get_logger
+from agentrubric.utils import strip_reasoning
 
 logger = get_logger(__name__)
 
@@ -90,10 +91,10 @@ def rubric_designer_node(state: AgentState) -> dict:
 
     prompt = build_adaptation_prompt(task, retrieved_doc.text, retry_context)
 
-    llm = get_llm(temperature=0.2)
+    llm = get_llm(temperature=0.2, role="designer")
 
     response = llm.invoke([HumanMessage(content=prompt)])
-    adapted_rubric_text = response.content
+    adapted_rubric_text = strip_reasoning(response.content)
 
     # Mark in run history if this is a retry
     is_retry = retry_context != ""

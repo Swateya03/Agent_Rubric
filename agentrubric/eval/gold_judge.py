@@ -22,7 +22,7 @@ import json
 from agentrubric.graph.state import AgentState
 from agentrubric.config import get_llm
 from langchain_core.messages import HumanMessage, SystemMessage
-from agentrubric.utils import truncate
+from agentrubric.utils import truncate, extract_json_object
 from agentrubric.constants import GOLD_MAX_TASK_CHARS, GOLD_MAX_RESPONSE_CHARS
 from agentrubric.logger import get_logger
 
@@ -79,14 +79,7 @@ def parse_gold_output(raw: str) -> tuple[float | None, str, str]:
         Never raises an exception.
     """
     try:
-        cleaned = raw.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("```")[1]
-            if cleaned.startswith("json"):
-                cleaned = cleaned[4:]
-            cleaned = cleaned.strip()
-
-        data = json.loads(cleaned)
+        data = extract_json_object(raw)
         if "gold_score" not in data:
             raise ValueError("missing gold_score key")
         gold_score = float(data["gold_score"])
@@ -122,7 +115,7 @@ def gold_judge_node(state: AgentState) -> dict:
     )
 
     try:
-        llm = get_llm(temperature=0)
+        llm = get_llm(temperature=0, role="gold")
         response = llm.invoke(
             [
                 SystemMessage(content=system_prompt),

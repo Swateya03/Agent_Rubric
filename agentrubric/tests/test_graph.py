@@ -344,7 +344,7 @@ class TestGraph:
         # Both variants get the same fake criterion scores -> a tie -> not saved.
         assert final_state["preference_pair_saved"] is False
         assert final_state["preference_skip_reason"].startswith("tie")
-        assert len(fake_llm.calls) >= 5
+        assert len(fake_llm.calls) >= 4  # gold, designer, 2 scorers (critic LLM off by default)
 
 
 @pytest.mark.usefixtures("fake_llm")

@@ -14,6 +14,8 @@ from agentrubric.config import get_llm
 from langchain_core.messages import HumanMessage
 from agentrubric.utils import truncate_response, truncate_rubric
 from agentrubric.logger import get_logger
+from agentrubric.utils import strip_reasoning
+from agentrubric.constants import CRITIC_USE_LLM
 
 logger = get_logger(__name__)
 
@@ -107,7 +109,22 @@ def rubric_critic_node(state: AgentState) -> dict:
         winner_label = "B"
         winning_score = score_b
 
-    llm = get_llm(temperature=0)
+    if not CRITIC_USE_LLM:
+        # The critic's sentence is commentary only: labels and routing never use
+        # it. Skipping the call saves ~2k tokens/sample of the daily Groq budget.
+        sa = "ERROR" if score_a is None else f"{score_a:.4f}"
+        sb = "ERROR" if score_b is None else f"{score_b:.4f}"
+        reasoning = f"Variant {winner_label} scored higher (A={sa}, B={sb}); LLM critique disabled."
+        msg = f"rubric_critic: winner=variant_{winner_label} (score={winning_score:.4f}). {reasoning}"
+        logger.info(msg)
+        return {
+            "winning_rubric": winning_rubric,
+            "active_rubric": winning_rubric,
+            "critic_reasoning": reasoning,
+            "run_history": [HumanMessage(content=msg)],
+        }
+
+    llm = get_llm(temperature=0, role="critic")
 
     prompt = build_critic_prompt(
         task=state["task"],
@@ -118,7 +135,7 @@ def rubric_critic_node(state: AgentState) -> dict:
         score_b=score_b if score_b is not None else float("nan"),
     )
 
-    reasoning = llm.invoke([HumanMessage(content=prompt)]).content.strip()
+    reasoning = strip_reasoning(llm.invoke([HumanMessage(content=prompt)]).content)
 
     msg = (
         f"rubric_critic: winner=variant_{winner_label} "
