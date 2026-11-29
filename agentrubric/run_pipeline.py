@@ -401,7 +401,6 @@ def main():
     args = parser.parse_args()
 
     configure_log_level(verbose=args.verbose, quiet=args.quiet)
-    add_file_handler(PIPELINE_DIR / "pipeline.log")
 
     from agentrubric.config import GROQ_API_KEY
     if not GROQ_API_KEY:
@@ -409,6 +408,8 @@ def main():
             "GROQ_API_KEY is not set. Copy .env.example to .env and add your key. "
             "(Refusing to run: every LLM call would fail and no real scores would be produced.)"
         )
+
+    add_file_handler(PIPELINE_DIR / "pipeline.log")
 
     if args.reset_db and PREFERENCE_DB.exists():
         PREFERENCE_DB.unlink()
