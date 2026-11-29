@@ -1,12 +1,15 @@
 """
 LoRA Configuration for Phase 4 Reward Model Fine-Tuning.
 
-Sized specifically for RTX 3050 4GB VRAM (Qwen2-1.5B).
+Sized for Qwen2-1.5B. Training runs in float32 with LoRA adapters only;
+no quantization is applied (so: LoRA, not QLoRA).
 """
 
 from peft import LoraConfig, TaskType
 from dataclasses import dataclass, field
 import os
+
+from agentrubric.paths import CHECKPOINTS_DIR
 
 
 @dataclass
@@ -16,15 +19,13 @@ class ModelConfig:
     model_name: str = field(
         default_factory=lambda: os.getenv("MODEL_NAME", "Qwen/Qwen2-1.5B")
     )
-    load_in_4bit: bool = True
+    # Not used by load_base_model (which always loads float32, unquantized).
+    # Kept False so the config does not claim quantization that never happens.
+    load_in_4bit: bool = False
     load_in_8bit: bool = False
-    max_seq_length: int = 512  # safe for 4GB VRAM; increase to 1024 on Colab T4
-    dtype: str = "float16"  # float16 on CUDA; bfloat16 if on Ampere+ (RTX 30xx supports bfloat16)
-    output_dir: str = field(
-        default_factory=lambda: os.getenv(
-            "TRAINING_OUTPUT_DIR", "checkpoints"
-        )
-    )
+    max_seq_length: int = 2048  # must match TrainingConfig.max_length
+    dtype: str = "float32"
+    output_dir: str = field(default_factory=lambda: str(CHECKPOINTS_DIR))
 
     def is_small_model(self) -> bool:
         """Check if model is small (1B-2B range)."""

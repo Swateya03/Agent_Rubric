@@ -1,7 +1,7 @@
 """
 Training Monitor — Parse trainer_state.json and generate diagnostic plots.
 
-Designed for Phase 4 reward model training on Windows RTX 3050 4GB.
+For Phase 4 reward model training.
 Analyzes loss curves, learning rate, and reward accuracy metrics.
 """
 
@@ -9,6 +9,8 @@ import json
 import os
 import math
 from pathlib import Path
+
+from agentrubric.paths import CHECKPOINTS_DIR, TRAINING_PLOTS_DIR
 
 import matplotlib
 matplotlib.use("Agg")  # non-interactive backend — works without display
@@ -330,12 +332,12 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--checkpoint",
-        default="checkpoints",
+        default=str(CHECKPOINTS_DIR),
         help="Path to checkpoint directory",
     )
     parser.add_argument(
         "--output",
-        default="results",
+        default=str(TRAINING_PLOTS_DIR),
         help="Where to save plots",
     )
     args = parser.parse_args()

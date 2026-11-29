@@ -1,382 +1,303 @@
 """
-AgentRubric Phase 4 Experiment — Compare trained reward model vs baseline rubric.
+Phase 5 evaluation — pairwise accuracy of the trained reward model.
 
-Research question: Does training on agent-generated preference pairs improve
-agreement with the gold judge vs a static rubric baseline?
+The reward model is trained on (prompt, chosen, rejected) pairs, so the honest
+test is the same question on pairs it has not seen: does it give the chosen
+completion a higher reward than the rejected one?
+
+Two evaluation sets:
+
+  heldout    agentrubric/data/eval.jsonl — held-out RUBRIC pairs from the same
+             pipeline (main result). chosen = rubric whose score was closer to
+             the gold judge.
+  benchmark  agentrubric/data/benchmarks/code_preference_eval.jsonl — 200
+             (correct, buggy) code RESPONSE pairs. The reward model never saw
+             responses as completions, so this is an OUT-OF-DISTRIBUTION
+             TRANSFER TEST; chance-level accuracy is the expected outcome and
+             is reported as such, not as a failure of the main result.
+
+For each set we report, with bootstrap 95% CIs:
+  * reward model accuracy (a tie counts as half-correct),
+  * random baseline (coin flip, seeded),
+  * prefer-longer baseline (picks the longer completion; length is the most
+    common shortcut a reward model can learn),
+  * model minus prefer-longer, paired bootstrap CI.
+
+Usage:
+  python -m agentrubric.experiments.run_experiment                  # real model, both sets
+  python -m agentrubric.experiments.run_experiment --split heldout
+  python -m agentrubric.experiments.run_experiment --mock           # plumbing check only
+
+Without --mock a missing checkpoint is an error; there is no silent fallback.
 """
 
-import json
-import os
+from __future__ import annotations
+
+import argparse
 import csv
+import json
+import random
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
-from scipy import stats
+from typing import Callable
 
-from ..training.reward_inference import RewardScorer
-from ..training.dataset_prep import load_jsonl
+import numpy as np
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-RUBRICS_DIR = PROJECT_ROOT / "rubrics"
+from agentrubric.logger import add_file_handler, configure_log_level, get_logger
+from agentrubric.paths import BENCHMARK_EVAL, EVAL_SPLIT, EVALUATION_DIR, FINAL_CHECKPOINT, ensure_dir
 
+logger = get_logger(__name__)
 
-def baseline_rubric_scorer(task: str, response: str) -> float:
-    """Score with static baseline rubric (no agent adaptation).
+ScoreFn = Callable[[str, str], float]  # (prompt, completion) -> reward
 
-    Args:
-        task: Task/prompt text
-        response: Model response text
-
-    Returns:
-        Score 0.0-1.0 from static rubric, or 0.5 on error
-    """
-    try:
-        from agentrubric.rubric_scorer import score_response, load_rubric
-
-        rubric_text = load_rubric(str(RUBRICS_DIR / "default.txt"))
-        result = score_response(
-            sample_id="baseline_eval", task=task, response=response, rubric_text=rubric_text
-        )
-        return result.overall_score if result else 0.5
-    except Exception as e:
-        print(f"  Baseline scorer error: {e}")
-        return 0.5  # neutral fallback — never 0.0 (biases results)
+SPLITS = {
+    "heldout": {
+        "path": EVAL_SPLIT,
+        "label": "held-out rubric pairs (in-distribution, main result)",
+        "in_distribution": True,
+    },
+    "benchmark": {
+        "path": BENCHMARK_EVAL,
+        "label": "code response pairs (OUT-OF-DISTRIBUTION transfer test)",
+        "in_distribution": False,
+    },
+}
 
 
-def get_gold_scores(
-    eval_data: list, cache_path: str = "results/gold_scores_cache.json"
-) -> list:
-    """Get ground-truth scores from gold judge, with caching.
-
-    Args:
-        eval_data: List of eval dicts with "task" and "response"
-        cache_path: Where to cache gold scores
-
-    Returns:
-        List of gold scores
-    """
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-
-    # Load existing cache
-    cache = {}
-    if os.path.exists(cache_path):
-        with open(cache_path) as f:
-            cache = json.load(f)
-        print(f"Loaded {len(cache)} cached gold scores.")
-
-    # Get scores for each eval item
-    for i, item in enumerate(eval_data):
-        # Hash key avoids API re-calls for same task+response
-        key = str(hash(item.get("task", "") + item.get("response", "")))
-
-        if key not in cache:
-            try:
-                from ..eval.gold_judge import gold_judge_node
-                from ..graph.state import create_initial_state
-
-                state = create_initial_state(
-                    sample_id=f"gold_eval_{i}",
-                    task=item.get("task", ""),
-                    response=item.get("response", ""),
-                )
-                updates = gold_judge_node(state)
-                cache[key] = updates.get("gold_score", 0.5)
-                print(f"  Gold judge {i+1}/{len(eval_data)}: {cache[key]:.4f}")
-            except Exception as e:
-                print(f"  Gold judge error on item {i}: {e}")
-                cache[key] = 0.5
-
-            # Save cache after each new score
-            with open(cache_path, "w") as f:
-                json.dump(cache, f, indent=2)
-
-    # Return scores in order
-    return [
-        cache[str(hash(d.get("task", "") + d.get("response", "")))]
-        for d in eval_data
-    ]
+# ── data ─────────────────────────────────────────────────────────────────────
+def load_pairs(path: str | Path) -> list[dict]:
+    """Load prompt/chosen/rejected rows. Raises on a missing file or bad row."""
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Eval file not found: {path}")
+    rows = []
+    with open(path, encoding="utf-8") as f:
+        for i, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            missing = [k for k in ("prompt", "chosen", "rejected") if k not in row]
+            if missing:
+                raise ValueError(f"{path}:{i} missing keys {missing}")
+            row.setdefault("sample_id", f"{path.stem}_{i:04d}")
+            rows.append(row)
+    if not rows:
+        raise ValueError(f"{path} has no rows")
+    return rows
 
 
-def compute_agreement_metrics(model_scores: list, gold_scores: list, baseline_scores: list) -> dict:
-    """Compute agreement metrics between model, baseline, and gold scores.
+# ── metrics ──────────────────────────────────────────────────────────────────
+def pair_outcomes(chosen_scores, rejected_scores, tie_eps: float = 0.0) -> np.ndarray:
+    """1.0 if chosen > rejected, 0.0 if lower, 0.5 if |diff| <= tie_eps."""
+    c = np.asarray(chosen_scores, dtype=float)
+    r = np.asarray(rejected_scores, dtype=float)
+    if c.shape != r.shape:
+        raise ValueError("chosen and rejected score lists differ in length")
+    diff = c - r
+    out = np.where(diff > tie_eps, 1.0, 0.0)
+    out[np.abs(diff) <= tie_eps] = 0.5
+    return out
 
-    Args:
-        model_scores: Reward model scores
-        gold_scores: Gold judge scores
-        baseline_scores: Static rubric baseline scores
 
-    Returns:
-        Dict with agreement metrics
-    """
-    # Handle edge cases
-    if len(model_scores) < 3:
-        return {"error": "Need at least 3 eval samples for meaningful metrics."}
+def bootstrap_ci(values, n_boot: int = 2000, seed: int = 0, alpha: float = 0.05) -> tuple[float, float]:
+    """Percentile bootstrap CI of the mean."""
+    v = np.asarray(values, dtype=float)
+    if len(v) == 0:
+        return (float("nan"), float("nan"))
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(v), size=(n_boot, len(v)))
+    means = v[idx].mean(axis=1)
+    lo, hi = np.quantile(means, [alpha / 2, 1 - alpha / 2])
+    return (float(lo), float(hi))
 
-    try:
-        rho_model, p_model = stats.spearmanr(model_scores, gold_scores)
-        rho_baseline, p_baseline = stats.spearmanr(baseline_scores, gold_scores)
-    except Exception:
-        rho_model = rho_baseline = p_model = p_baseline = 0.0
 
-    # Win-rate: which system's score is closer to gold?
-    n = len(model_scores)
-    model_wins = 0
-    baseline_wins = 0
-    ties = 0
-    for m, b, g in zip(model_scores, baseline_scores, gold_scores):
-        m_err = abs(m - g)
-        b_err = abs(b - g)
-        if abs(m_err - b_err) < 0.01:
-            ties += 1
-        elif m_err < b_err:
-            model_wins += 1
-        else:
-            baseline_wins += 1
-
-    mae_model = sum(abs(m - g) for m, g in zip(model_scores, gold_scores)) / n
-    mae_baseline = sum(abs(b - g) for b, g in zip(baseline_scores, gold_scores)) / n
-
+def summarize(outcomes, n_boot: int = 2000, seed: int = 0) -> dict:
+    o = np.asarray(outcomes, dtype=float)
+    lo, hi = bootstrap_ci(o, n_boot=n_boot, seed=seed)
     return {
-        "n_samples": n,
-        "spearman_model": round(float(rho_model), 4),
-        "spearman_baseline": round(float(rho_baseline), 4),
-        "p_value_model": round(float(p_model), 4),
-        "p_value_baseline": round(float(p_baseline), 4),
-        "win_rate": round(model_wins / n, 4),
-        "tie_rate": round(ties / n, 4),
-        "loss_rate": round(baseline_wins / n, 4),
-        "mae_model": round(mae_model, 4),
-        "mae_baseline": round(mae_baseline, 4),
-        "mean_model_score": round(sum(model_scores) / n, 4),
-        "mean_baseline_score": round(sum(baseline_scores) / n, 4),
-        "mean_gold_score": round(sum(gold_scores) / n, 4),
+        "n": int(len(o)),
+        "accuracy": float(o.mean()) if len(o) else float("nan"),
+        "ci95": [lo, hi],
+        "n_correct": int((o == 1.0).sum()),
+        "n_ties": int((o == 0.5).sum()),
+        "n_wrong": int((o == 0.0).sum()),
     }
 
 
-def generate_conclusion(metrics: dict) -> str:
-    """Generate research conclusion from metrics.
+def random_outcomes(n: int, seed: int = 0) -> np.ndarray:
+    rng = random.Random(seed)
+    return np.array([1.0 if rng.random() < 0.5 else 0.0 for _ in range(n)])
 
-    Args:
-        metrics: Dict from compute_agreement_metrics()
+
+def length_outcomes(rows: list[dict]) -> np.ndarray:
+    """Prefer-longer baseline (characters of the completion)."""
+    return pair_outcomes([len(r["chosen"]) for r in rows], [len(r["rejected"]) for r in rows])
+
+
+def evaluate_pairs(
+    score_fn: ScoreFn,
+    rows: list[dict],
+    n_boot: int = 2000,
+    seed: int = 0,
+    tie_eps: float = 0.0,
+) -> tuple[dict, list[dict]]:
+    """Score every pair and compute model + baseline accuracies.
 
     Returns:
-        Conclusion string
+        (metrics dict, per-pair records)
     """
-    if "error" in metrics:
-        return metrics["error"]
+    chosen = [score_fn(r["prompt"], r["chosen"]) for r in rows]
+    rejected = [score_fn(r["prompt"], r["rejected"]) for r in rows]
+    model = pair_outcomes(chosen, rejected, tie_eps=tie_eps)
+    rand = random_outcomes(len(rows), seed=seed)
+    longer = length_outcomes(rows)
 
-    rho_m = metrics["spearman_model"]
-    rho_b = metrics["spearman_baseline"]
-    win = metrics["win_rate"]
-
-    if rho_m > rho_b + 0.05:
-        return (
-            f"YES - Trained reward model shows stronger agreement with gold judge "
-            f"(corr={rho_m:.3f}) vs static rubric baseline (corr={rho_b:.3f}). "
-            f"Win-rate: {win:.1%}. "
-            f"Agentic rubric refinement improved preference signal quality."
-        )
-    elif abs(rho_m - rho_b) <= 0.05:
-        return (
-            f"INCONCLUSIVE - Model (corr={rho_m:.3f}) and baseline (corr={rho_b:.3f}) "
-            f"perform similarly. Win-rate: {win:.1%}. "
-            f"More training data or epochs may be needed."
-        )
-    else:
-        return (
-            f"NO - Static baseline (corr={rho_b:.3f}) outperforms trained model "
-            f"(corr={rho_m:.3f}) on this eval set. Win-rate: {win:.1%}. "
-            f"Consider data quality review or more training epochs."
-        )
-
-
-def save_results(
-    eval_data: list,
-    model_scores: list,
-    baseline_scores: list,
-    gold_scores: list,
-    metrics: dict,
-    conclusion: str,
-    output_dir: str = "results",
-) -> None:
-    """Save experiment results to JSON and CSV files.
-
-    Args:
-        eval_data: List of eval samples
-        model_scores: Reward model scores
-        baseline_scores: Baseline scores
-        gold_scores: Gold judge scores
-        metrics: Agreement metrics
-        conclusion: Research conclusion
-        output_dir: Output directory
-    """
-    os.makedirs(output_dir, exist_ok=True)
-
-    # File 1: winrate.json
-    winrate_data = {
-        "research_question": "Does training on agent-refined pairs improve agreement with gold judge?",
-        "n_eval_samples": metrics.get("n_samples", len(eval_data)),
-        "metrics": metrics,
-        "conclusion": conclusion,
+    diff = model - longer
+    lo, hi = bootstrap_ci(diff, n_boot=n_boot, seed=seed)
+    metrics = {
+        "reward_model": summarize(model, n_boot, seed),
+        "random_baseline": summarize(rand, n_boot, seed),
+        "prefer_longer_baseline": summarize(longer, n_boot, seed),
+        "model_minus_prefer_longer": {"mean": float(diff.mean()), "ci95": [lo, hi]},
+        "chosen_is_longer_rate": float(np.mean([len(r["chosen"]) > len(r["rejected"]) for r in rows])),
+        "tie_eps": tie_eps,
     }
-    winrate_path = os.path.join(output_dir, "winrate.json")
-    with open(winrate_path, "w") as f:
-        json.dump(winrate_data, f, indent=2)
-    print(f"Saved: {winrate_path}")
+    per_pair = [
+        {
+            "sample_id": r["sample_id"],
+            "reward_chosen": round(c, 6),
+            "reward_rejected": round(j, 6),
+            "outcome": float(o),
+            "len_chosen": len(r["chosen"]),
+            "len_rejected": len(r["rejected"]),
+        }
+        for r, c, j, o in zip(rows, chosen, rejected, model)
+    ]
+    return metrics, per_pair
 
-    # File 2: per_sample_results.csv
-    csv_path = os.path.join(output_dir, "per_sample_results.csv")
-    with open(csv_path, "w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(
-            [
-                "idx",
-                "task_preview",
-                "model_score",
-                "baseline_score",
-                "gold_score",
-                "model_error",
-                "baseline_error",
-                "model_wins",
-            ]
+
+# ── scorers ──────────────────────────────────────────────────────────────────
+def mock_score_fn(prompt: str, completion: str) -> float:
+    """Fake scorer for plumbing checks: number of words. NOT a model."""
+    return float(len(completion.split()))
+
+
+def load_model_score_fn(checkpoint: str | Path) -> ScoreFn:
+    checkpoint = Path(checkpoint)
+    if not (checkpoint / "adapter_config.json").exists():
+        raise FileNotFoundError(
+            f"No trained checkpoint at {checkpoint} (adapter_config.json missing). "
+            "Train first, point --checkpoint at it, or use --mock for a plumbing check."
         )
-        for i, (m, b, g) in enumerate(zip(model_scores, baseline_scores, gold_scores)):
-            task = eval_data[i].get("task", "")
-            task_preview = (task[:60] + "...") if len(task) > 60 else task
-            m_err = round(abs(m - g), 4)
-            b_err = round(abs(b - g), 4)
-            model_wins = "yes" if m_err < b_err else "no"
-            writer.writerow([i + 1, task_preview, m, b, g, m_err, b_err, model_wins])
-    print(f"Saved: {csv_path}")
+    from agentrubric.training.reward_inference import RewardScorer
 
-    # File 3: experiment_summary.json
-    summary_path = os.path.join(output_dir, "experiment_summary.json")
-    summary_data = {
-        "model_scores": model_scores,
-        "baseline_scores": baseline_scores,
-        "gold_scores": gold_scores,
-        "metrics": metrics,
-        "conclusion": conclusion,
+    scorer = RewardScorer(str(checkpoint))
+    return scorer.score_completion
+
+
+# ── reporting ────────────────────────────────────────────────────────────────
+def fmt_acc(m: dict) -> str:
+    lo, hi = m["ci95"]
+    return f"{m['accuracy']:.3f}  [95% CI {lo:.3f}, {hi:.3f}]  (n={m['n']}, ties={m['n_ties']})"
+
+
+def print_report(split: str, info: dict, metrics: dict, mock: bool) -> None:
+    print("=" * 72)
+    print(f"{'[MOCK — fake word-count scorer, numbers are meaningless] ' if mock else ''}{split}: {info['label']}")
+    print("-" * 72)
+    print(f"  reward model        : {fmt_acc(metrics['reward_model'])}")
+    print(f"  random baseline     : {fmt_acc(metrics['random_baseline'])}")
+    print(f"  prefer-longer       : {fmt_acc(metrics['prefer_longer_baseline'])}")
+    d = metrics["model_minus_prefer_longer"]
+    print(f"  model - longer      : {d['mean']:+.3f}  [95% CI {d['ci95'][0]:+.3f}, {d['ci95'][1]:+.3f}]")
+    print(f"  chosen-is-longer    : {metrics['chosen_is_longer_rate']:.3f}")
+    if not info["in_distribution"]:
+        print("  note: out-of-distribution transfer test; chance level is the expected outcome.")
+
+
+def run(
+    splits: list[str],
+    score_fn: ScoreFn,
+    output_dir: str | Path,
+    mock: bool,
+    checkpoint: str | None,
+    n_boot: int = 2000,
+    seed: int = 0,
+    split_paths: dict[str, Path] | None = None,
+) -> dict:
+    """Evaluate the given splits and write results. Returns the results dict."""
+    output_dir = ensure_dir(Path(output_dir))
+    prefix = "mock_" if mock else ""
+    results = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "mock": mock,
+        "checkpoint": None if mock else str(checkpoint),
+        "n_bootstrap": n_boot,
+        "seed": seed,
+        "splits": {},
     }
-    with open(summary_path, "w") as f:
-        json.dump(summary_data, f, indent=2)
-    print(f"Saved: {summary_path}")
+    for split in splits:
+        info = dict(SPLITS[split])
+        path = Path((split_paths or {}).get(split, info["path"]))
+        rows = load_pairs(path)
+        metrics, per_pair = evaluate_pairs(score_fn, rows, n_boot=n_boot, seed=seed)
+        print_report(split, info, metrics, mock)
+        results["splits"][split] = {
+            "label": info["label"],
+            "in_distribution": info["in_distribution"],
+            "path": str(path),
+            **metrics,
+        }
+        csv_path = output_dir / f"{prefix}pairs_{split}.csv"
+        with open(csv_path, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(per_pair[0].keys()))
+            w.writeheader()
+            w.writerows(per_pair)
+    out = output_dir / f"{prefix}eval_results.json"
+    out.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    print("=" * 72)
+    print(f"Results written to {out}")
+    return results
 
 
-def print_experiment_report(metrics: dict, conclusion: str) -> None:
-    """Print formatted experiment report.
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Pairwise-accuracy evaluation of the reward model")
+    parser.add_argument("--checkpoint", default=str(FINAL_CHECKPOINT))
+    parser.add_argument("--split", choices=["heldout", "benchmark", "both"], default="both")
+    parser.add_argument("--output", default=str(EVALUATION_DIR))
+    parser.add_argument("--n-bootstrap", type=int, default=2000)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--heldout-path", default=str(EVAL_SPLIT), help="Held-out pairs JSONL")
+    parser.add_argument("--benchmark-path", default=str(BENCHMARK_EVAL), help="Benchmark pairs JSONL")
+    parser.add_argument("--mock", action="store_true",
+                        help="Use a fake word-count scorer to test the pipeline. Output files are prefixed mock_.")
+    args = parser.parse_args(argv)
 
-    Args:
-        metrics: Agreement metrics
-        conclusion: Research conclusion
-    """
-    if "error" in metrics:
-        print(f"Cannot generate report: {metrics['error']}")
-        return
-
-    n = metrics["n_samples"]
-    rho_m = metrics["spearman_model"]
-    rho_b = metrics["spearman_baseline"]
-    mae_m = metrics["mae_model"]
-    mae_b = metrics["mae_baseline"]
-    ms = metrics["mean_model_score"]
-    bs = metrics["mean_baseline_score"]
-    win_rate = metrics["win_rate"]
-
-    print("=" * 60)
-    print("  AgentRubric - Phase 4 Experiment Results")
-    print("=" * 60)
-    print(f"  Eval samples : {n}")
-    print("=" * 60)
-    print("  Metric              Model        Baseline")
-    print("  -----------------------------------------------")
-    print(f"  Spearman rho        {rho_m:.4f}     {rho_b:.4f}")
-    print(f"  MAE vs gold         {mae_m:.4f}     {mae_b:.4f}")
-    print(f"  Mean score          {ms:.4f}     {bs:.4f}")
-    print("=" * 60)
-    print(f"  Win-rate (model closer to gold): {win_rate:.1%}")
-    print("=" * 60)
-    print("  Conclusion:")
-    print("  " + conclusion)
-    print("=" * 60)
-
-
-def main():
-    """Main experiment runner."""
-    import argparse
-
-    parser = argparse.ArgumentParser(
-        description="Run Phase 4 experiment: trained model vs baseline rubric"
-    )
-    parser.add_argument(
-        "--checkpoint",
-        default="checkpoints/final",
-        help="Path to trained checkpoint folder",
-    )
-    parser.add_argument("--eval-data", default="data/eval.jsonl", help="Path to eval data")
-    parser.add_argument(
-        "--output", default="results", help="Output directory for results"
-    )
-    parser.add_argument(
-        "--skip-gold",
-        action="store_true",
-        help="Use cached gold scores only (don't call gold judge)",
-    )
-    parser.add_argument(
-        "--mock",
-        action="store_true",
-        help="Run with synthetic scores (no model/API needed)",
-    )
-    args = parser.parse_args()
-
-    # Load eval data
-    eval_data_path = args.eval_data
-    if not os.path.exists(eval_data_path):
-        print(f"Eval data not found: {eval_data_path}")
-        print("Run: python -m agentrubric.training.dataset_prep --synthetic")
-        return
-
-    eval_data = load_jsonl(eval_data_path)
-    print(f"Loaded {len(eval_data)} eval samples.")
-
-    # Get model scores
-    if args.mock or not os.path.exists(args.checkpoint):
-        print("MOCK MODE — using synthetic scores (no model loaded)")
-        import random
-
-        random.seed(42)
-        model_scores = [round(random.uniform(0.5, 0.9), 4) for _ in eval_data]
+    configure_log_level()
+    splits = ["heldout", "benchmark"] if args.split == "both" else [args.split]
+    if args.mock:
+        print("[MOCK MODE] Using a fake word-count scorer. These numbers are not results.")
+        score_fn = mock_score_fn
     else:
-        print(f"Loading reward model from: {args.checkpoint}")
-        scorer = RewardScorer(args.checkpoint)
-        model_scores = scorer.batch_score(
-            [{"task": d.get("task", ""), "response": d.get("response", "")} for d in eval_data]
-        )
-
-    # Get baseline scores
-    print("\nGetting baseline scores (static rubric)...")
-    baseline_scores = []
-    for i, item in enumerate(eval_data):
-        score = baseline_rubric_scorer(item.get("task", ""), item.get("response", ""))
-        baseline_scores.append(score)
-        if (i + 1) % 5 == 0 or i == len(eval_data) - 1:
-            print(f"  Baseline {i+1}/{len(eval_data)}: {score:.4f}")
-
-    # Get gold scores
-    if args.skip_gold:
-        print("\nSkipping gold judge (--skip-gold set).")
-        gold_scores = [0.5] * len(eval_data)
-    else:
-        print("\nGetting gold judge scores...")
-        gold_scores = get_gold_scores(eval_data)
-
-    # Compute metrics and report
-    metrics = compute_agreement_metrics(model_scores, gold_scores, baseline_scores)
-    conclusion = generate_conclusion(metrics)
-
-    print()
-    print_experiment_report(metrics, conclusion)
-    print()
-    save_results(eval_data, model_scores, baseline_scores, gold_scores, metrics, conclusion, args.output)
+        try:
+            score_fn = load_model_score_fn(args.checkpoint)
+        except FileNotFoundError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 2
+    add_file_handler(Path(args.output) / "evaluation.log")
+    try:
+        run(splits, score_fn, args.output, mock=args.mock, checkpoint=args.checkpoint,
+            n_boot=args.n_bootstrap, seed=args.seed,
+            split_paths={"heldout": Path(args.heldout_path), "benchmark": Path(args.benchmark_path)})
+    except FileNotFoundError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        if "eval.jsonl" in str(e):
+            print("Make the held-out split first: make export && make splits "
+                  "(or run with --split benchmark).", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -1,22 +1,32 @@
 """
-Dataset Preparation for Phase 4 QLoRA Training.
+Dataset Preparation for Phase 4 reward-model training (LoRA).
 
 Loads Phase 3 preference pairs, validates them, cleans them,
 and converts to HuggingFace Dataset format for TRL RewardTrainer.
 """
 
+import hashlib
 import json
 import os
 import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from datasets import Dataset, DatasetDict
 
 from agentrubric.logger import get_logger
 logger = get_logger(__name__)
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
+from agentrubric.paths import DATA_DIR, PREFERENCE_PAIRS_JSONL, SPLIT_MANIFEST
+
+
+def file_sha256(path) -> str:
+    """sha256 of a file's bytes (used to detect stale splits)."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 @dataclass
@@ -24,8 +34,8 @@ class PreferenceSample:
     """A single preference pair for reward model training."""
 
     prompt: str  # "{task}\n\nResponse: {response}"
-    chosen: str  # rubric that produced higher quality score
-    rejected: str  # rubric that produced lower or hacked score
+    chosen: str  # rubric whose score was closer to the gold judge
+    rejected: str  # the other rubric variant
     source_id: str  # sample_id from Phase 3, for traceability
 
 
@@ -162,9 +172,10 @@ def build_dataset(
             n_valid
         )
 
-    # Convert to HF Dataset
+    # Convert to HF Dataset (sample_id kept for traceability; the trainer drops it)
     data_for_hf = [
         {
+            "sample_id": s.source_id,
             "prompt": s.prompt,
             "chosen": s.chosen,
             "rejected": s.rejected,
@@ -303,28 +314,52 @@ def generate_synthetic_pairs(n: int = 100) -> list[dict]:
     return pairs
 
 
-def save_splits(dataset_dict: DatasetDict, output_dir: str = "data") -> None:
-    """Save train and eval splits to JSONL files.
+def save_splits(
+    dataset_dict: DatasetDict,
+    output_dir: str | Path = DATA_DIR,
+    source_path: str | Path | None = None,
+    seed: int | None = None,
+    train_ratio: float | None = None,
+) -> Path:
+    """Save train and eval splits to JSONL files plus a split manifest.
 
-    Args:
-        dataset_dict: DatasetDict with 'train' and 'eval' splits
-        output_dir: Output directory
+    The manifest records the sha256 of the source pairs file so the trainer can
+    refuse to train on splits made from an older export (stale splits).
+
+    Returns:
+        Path of the manifest file.
     """
-    os.makedirs(output_dir, exist_ok=True)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    train_path = os.path.join(output_dir, "train.jsonl")
-    eval_path = os.path.join(output_dir, "eval.jsonl")
+    train_path = output_dir / "train.jsonl"
+    eval_path = output_dir / "eval.jsonl"
 
-    with open(train_path, "w", encoding="utf-8") as f:
-        for item in dataset_dict["train"]:
-            f.write(json.dumps(item) + "\n")
+    for path, split in ((train_path, "train"), (eval_path, "eval")):
+        with open(path, "w", encoding="utf-8") as f:
+            for item in dataset_dict[split]:
+                f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
-    with open(eval_path, "w", encoding="utf-8") as f:
-        for item in dataset_dict["eval"]:
-            f.write(json.dumps(item) + "\n")
+    manifest = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source_path": str(source_path) if source_path else None,
+        "source_sha256": file_sha256(source_path) if source_path else None,
+        "seed": seed,
+        "train_ratio": train_ratio,
+        "n_train": len(dataset_dict["train"]),
+        "n_eval": len(dataset_dict["eval"]),
+        "train_sample_ids": [r.get("sample_id") for r in dataset_dict["train"]],
+        "eval_sample_ids": [r.get("sample_id") for r in dataset_dict["eval"]],
+        "train_sha256": file_sha256(train_path),
+        "eval_sha256": file_sha256(eval_path),
+    }
+    manifest_path = output_dir / "split_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     logger.info("Train split: %d samples -> %s", len(dataset_dict['train']), train_path)
     logger.info("Eval split:  %d samples -> %s", len(dataset_dict['eval']), eval_path)
+    logger.info("Manifest   : %s", manifest_path)
+    return manifest_path
 
 
 if __name__ == "__main__":
@@ -334,7 +369,7 @@ if __name__ == "__main__":
         description="Prepare preference pairs for Phase 4 training"
     )
     parser.add_argument(
-        "--input", default=str(DATA_DIR / "preference_pairs.jsonl"), help="Input JSONL path"
+        "--input", default=str(PREFERENCE_PAIRS_JSONL), help="Input JSONL path"
     )
     parser.add_argument(
         "--output", default=str(DATA_DIR), help="Output directory for splits"
@@ -347,6 +382,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--n-synthetic", type=int, default=100, help="Number of synthetic pairs"
     )
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--train-ratio", type=float, default=0.8)
     args = parser.parse_args()
 
     print("=" * 70)
@@ -364,11 +401,12 @@ if __name__ == "__main__":
                 f.write(json.dumps(p) + "\n")
         print(f"Saved to {tmp_path}")
         print()
-        dataset = build_dataset(tmp_path)
+        source = tmp_path
     else:
-        dataset = build_dataset(args.input)
+        source = Path(args.input)
+    dataset = build_dataset(str(source), train_ratio=args.train_ratio, seed=args.seed)
 
-    save_splits(dataset, args.output)
+    save_splits(dataset, args.output, source_path=source, seed=args.seed, train_ratio=args.train_ratio)
 
     print()
     print("Dataset summary:")

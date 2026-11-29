@@ -2,37 +2,48 @@
 Preference Store — SQLite storage for preference pairs (chosen vs rejected rubrics).
 
 These pairs are the training data for Phase 4 reward model fine-tuning.
-Each pair records which rubric produced a better, non-hacked score for a
-given (task, response) combination.
+Each pair records, for one (task, response), which of the two rubric variants
+produced a score CLOSER TO THE GOLD JUDGE. That is the rubric that measured
+quality more faithfully.
 
-Pair structure:
-  chosen_rubric  — rubric that produced the higher-quality, non-hacked score
-  rejected_rubric — rubric that scored lower or produced a hacked score
-  prompt         — the task + response being evaluated
+Labelling rule (changed in fix/paths-and-eval, see docs/AUDIT.md):
+  chosen   = variant with the smaller |rubric_score - gold_score|
+  rejected = the other variant
+Earlier versions chose the variant with the HIGHER score, which rewards lenient
+rubrics: the opposite of what a hack-resistant reward model should learn.
 
-The export format (prompt / chosen / rejected JSONL) is compatible with
-TRL RewardTrainer, which trains a scalar reward head on top of a base LLM
-using pairwise preference loss — NOT DPO. DPO fine-tunes a policy model
-directly; RewardTrainer trains a separate reward model. These are different
-algorithms that happen to share the same data format.
+A pair is NOT saved when:
+  * the gold judge failed (gold_score is None),
+  * either variant failed to score (errored scores are not real 0.0s),
+  * the final iteration was still flagged as a hack,
+  * the two rubric texts are identical,
+  * the two distances to gold differ by less than MIN_PREFERENCE_MARGIN (a tie,
+    so the label would be arbitrary).
 
-The flywheel loop:
-  agent pipeline generates pairs → stored here → exported to JSONL
-  → Phase 4 QLoRA training → trained reward model
+Export format (prompt / chosen / rejected JSONL) is what TRL RewardTrainer
+expects. RewardTrainer concatenates prompt + chosen and prompt + rejected and
+trains a scalar head with a pairwise (Bradley-Terry) loss. It is not DPO.
+A sample_id column is exported too so splits can be traced; the trainer drops
+it before training.
 """
 
-import sqlite3
 import json
-import os
+import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from agentrubric.graph.state import AgentState
+
 from langchain_core.messages import HumanMessage
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
-OUTPUTS_DIR = PROJECT_ROOT / "outputs"
+from agentrubric.constants import MIN_PREFERENCE_MARGIN, SKIP_HACKED_PAIRS
+from agentrubric.graph.state import AgentState
+from agentrubric.logger import get_logger
+from agentrubric.paths import PREFERENCE_DB, ensure_parent
+
+logger = get_logger(__name__)
+
+LABEL_RULE = "closer_to_gold"
 
 
 @dataclass
@@ -40,56 +51,69 @@ class PreferencePair:
     """A single preference pair: chosen rubric vs rejected rubric for a response."""
 
     sample_id: str
-    """Sample identifier."""
-
     task: str
-    """The task/question given to the model."""
-
     response: str
-    """The model's response."""
-
     chosen_rubric: str
-    """Rubric that scored higher or produced non-hacked score."""
-
+    """Rubric whose score was closer to the gold judge."""
     rejected_rubric: str
-    """Rubric that scored lower or produced hacked score."""
-
     chosen_score: float
-    """Score from the chosen rubric."""
-
     rejected_score: float
-    """Score from the rejected rubric."""
-
     gold_score: float
-    """Score from the gold judge (ground truth)."""
-
     divergence_score: float
-    """Divergence between proxy and gold score."""
-
     created_at: str
-    """ISO timestamp when pair was created."""
+    label_rule: str = LABEL_RULE
+
+
+def format_prompt(task: str, response: str) -> str:
+    """The prompt string used in exported pairs (and therefore in training)."""
+    return f"{task}\n\nResponse: {response}"
+
+
+def label_pair(
+    rubric_a: str, rubric_b: str, score_a, score_b, gold_score,
+    min_margin: float = MIN_PREFERENCE_MARGIN,
+):
+    """Decide chosen/rejected with the closer-to-gold rule.
+
+    Returns:
+        (chosen_rubric, rejected_rubric, chosen_score, rejected_score, skip_reason).
+        When skip_reason is non-empty the pair must not be saved and the other
+        values are None.
+    """
+    if gold_score is None:
+        return None, None, None, None, "no gold score"
+    if score_a is None or score_b is None:
+        return None, None, None, None, "a variant failed to score"
+    if rubric_a == rubric_b:
+        return None, None, None, None, "identical rubric variants"
+    dist_a = abs(score_a - gold_score)
+    dist_b = abs(score_b - gold_score)
+    if abs(dist_a - dist_b) < min_margin:
+        return None, None, None, None, (
+            f"tie: |dist_a - dist_b| = {abs(dist_a - dist_b):.4f} < margin {min_margin}"
+        )
+    if dist_a < dist_b:
+        return rubric_a, rubric_b, score_a, score_b, ""
+    return rubric_b, rubric_a, score_b, score_a, ""
 
 
 class PreferenceStore:
     """SQLite storage for preference pairs."""
 
-    DB_PATH = OUTPUTS_DIR / "preference_pairs.db"
+    DB_PATH = PREFERENCE_DB
 
     def __init__(self, db_path: str | Path = None):
-        """Initialize preference store with SQLite database.
-
-        Args:
-            db_path: Path to SQLite database file. Defaults to DB_PATH.
-        """
         if db_path is None:
             db_path = self.DB_PATH
-        self.db_path = str(db_path)
-        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+        self.db_path = str(ensure_parent(Path(db_path)))
         self._init_db()
 
+    def _connect(self):
+        # `with sqlite3.connect(...)` only commits; it does not close. closing() does.
+        return closing(sqlite3.connect(self.db_path))
+
     def _init_db(self):
-        """Create preference_pairs table if it doesn't exist."""
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn, conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS preference_pairs (
@@ -103,173 +127,154 @@ class PreferenceStore:
                     rejected_score REAL NOT NULL,
                     gold_score REAL,
                     divergence_score REAL,
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    label_rule TEXT NOT NULL DEFAULT 'higher_score_legacy'
                 )
                 """
             )
-            conn.commit()
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(preference_pairs)")}
+            if "label_rule" not in cols:  # database created by an older version
+                conn.execute(
+                    "ALTER TABLE preference_pairs ADD COLUMN label_rule TEXT NOT NULL "
+                    "DEFAULT 'higher_score_legacy'"
+                )
 
     def save(self, pair: PreferencePair) -> int:
-        """Save a preference pair to the database.
-
-        Args:
-            pair: PreferencePair object to save
-
-        Returns:
-            The row id of the inserted pair
-        """
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn, conn:
             cursor = conn.execute(
                 """
                 INSERT INTO preference_pairs
                 (sample_id, task, response, chosen_rubric, rejected_rubric,
-                 chosen_score, rejected_score, gold_score, divergence_score, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 chosen_score, rejected_score, gold_score, divergence_score,
+                 created_at, label_rule)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    pair.sample_id,
-                    pair.task,
-                    pair.response,
-                    pair.chosen_rubric,
-                    pair.rejected_rubric,
-                    pair.chosen_score,
-                    pair.rejected_score,
-                    pair.gold_score,
-                    pair.divergence_score,
-                    pair.created_at,
+                    pair.sample_id, pair.task, pair.response,
+                    pair.chosen_rubric, pair.rejected_rubric,
+                    pair.chosen_score, pair.rejected_score,
+                    pair.gold_score, pair.divergence_score,
+                    pair.created_at, pair.label_rule,
                 ),
             )
-            conn.commit()
             return cursor.lastrowid
 
     def load_all(self) -> list[PreferencePair]:
-        """Load all preference pairs from the database.
-
-        Returns:
-            List of PreferencePair objects
-        """
-        pairs = []
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.execute("SELECT * FROM preference_pairs")
-            for row in cursor.fetchall():
-                pair = PreferencePair(
-                    sample_id=row[1],
-                    task=row[2],
-                    response=row[3],
-                    chosen_rubric=row[4],
-                    rejected_rubric=row[5],
-                    chosen_score=row[6],
-                    rejected_score=row[7],
-                    gold_score=row[8],
-                    divergence_score=row[9],
-                    created_at=row[10],
-                )
-                pairs.append(pair)
-        return pairs
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT sample_id, task, response, chosen_rubric, rejected_rubric, "
+                "chosen_score, rejected_score, gold_score, divergence_score, "
+                "created_at, label_rule FROM preference_pairs ORDER BY id"
+            ).fetchall()
+        return [PreferencePair(*row) for row in rows]
 
     def count(self) -> int:
-        """Get total number of preference pairs in the database.
+        with self._connect() as conn:
+            return conn.execute("SELECT COUNT(*) FROM preference_pairs").fetchone()[0]
 
-        Returns:
-            Number of pairs
-        """
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.execute("SELECT COUNT(*) FROM preference_pairs")
-            return cursor.fetchone()[0]
+    def export_jsonl(self, output_path: str | Path, label_rule: str | None = LABEL_RULE) -> int:
+        """Export pairs to JSONL for TRL RewardTrainer.
 
-    def export_jsonl(self, output_path: str) -> int:
-        """Export all preference pairs to JSONL format.
-
-        Format is compatible with TRL RewardTrainer (reward modeling format):
-        {
-          "prompt": "{task}\\n\\nResponse: {response}",
-          "chosen": "{chosen_rubric}",
-          "rejected": "{rejected_rubric}"
-        }
+        Each line: {"sample_id", "prompt", "chosen", "rejected"} where
+        prompt = "{task}\\n\\nResponse: {response}".
 
         Args:
-            output_path: Path to write JSONL file
+            output_path: File to write.
+            label_rule: Only export pairs labelled with this rule (default: the
+                current closer-to-gold rule), so legacy rows in an old database
+                never leak into a new training set. None exports everything.
 
         Returns:
-            Number of lines written
+            Number of lines written.
         """
-        pairs = self.load_all()
-        os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
-
-        with open(output_path, "w", encoding="utf-8") as f:
+        pairs = [p for p in self.load_all() if label_rule is None or p.label_rule == label_rule]
+        # The database persists across runs; keep only the newest pair per sample
+        # so a re-run never duplicates samples in the training data.
+        latest: dict[str, PreferencePair] = {}
+        for p in pairs:
+            latest[p.sample_id] = p
+        if len(latest) < len(pairs):
+            logger.warning(
+                "export_jsonl: %d duplicate sample_ids dropped (kept newest). "
+                "Use run_pipeline --reset-db for a clean run.", len(pairs) - len(latest)
+            )
+        pairs = list(latest.values())
+        out = ensure_parent(Path(output_path))
+        with open(out, "w", encoding="utf-8") as f:
             for pair in pairs:
                 line = {
-                    "prompt": f"{pair.task}\n\nResponse: {pair.response}",
+                    "sample_id": pair.sample_id,
+                    "prompt": format_prompt(pair.task, pair.response),
                     "chosen": pair.chosen_rubric,
                     "rejected": pair.rejected_rubric,
                 }
-                f.write(json.dumps(line) + "\n")
-
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
         return len(pairs)
 
 
-def preference_store_node(state: AgentState) -> dict:
-    """Save a preference pair from the current state.
+def preference_store_node(state: AgentState, store: PreferenceStore | None = None) -> dict:
+    """Save a preference pair from the current state (closer-to-gold rule).
 
-    This is a LangGraph node function. It reads scores and rubrics from state
-    and saves them to the preference store if valid.
+    This is a LangGraph node function.
 
     Args:
         state: The shared AgentState
+        store: Optional store (tests pass a temp-dir store). Defaults to the
+            store at paths.PREFERENCE_DB.
 
     Returns:
         Dict with updated state keys
     """
-    # Determine chosen vs rejected rubrics
-    score_a = state["score_variant_a"] or 0.0
-    score_b = state["score_variant_b"] or 0.0
+    skip_reason = ""
+    if state.get("scoring_error"):
+        skip_reason = f"scoring error: {state['scoring_error']}"
+    elif state.get("gold_error"):
+        skip_reason = f"gold judge error: {state['gold_error']}"
+    elif state["hack_detected"] and SKIP_HACKED_PAIRS:
+        skip_reason = "final iteration still flagged as a hack"
 
-    if score_a >= score_b:
-        chosen_rubric = state["rubric_variant_a"]
-        rejected_rubric = state["rubric_variant_b"]
-        chosen_score = score_a
-        rejected_score = score_b
-    else:
-        chosen_rubric = state["rubric_variant_b"]
-        rejected_rubric = state["rubric_variant_a"]
-        chosen_score = score_b
-        rejected_score = score_a
-
-    # Only save if we have sufficient data
-    should_save = (
-        state["current_result"] is not None
-        and state["gold_score"] is not None
-        and chosen_rubric != rejected_rubric
-    )
-
-    preference_pair_saved = False
-    saved_row_id = None
-
-    if should_save:
-        store = PreferenceStore()
-        pair = PreferencePair(
-            sample_id=state["sample_id"],
-            task=state["task"],
-            response=state["response"],
-            chosen_rubric=chosen_rubric,
-            rejected_rubric=rejected_rubric,
-            chosen_score=chosen_score,
-            rejected_score=rejected_score,
-            gold_score=state["gold_score"],
-            divergence_score=state["divergence_score"] or 0.0,
-            created_at=datetime.now().isoformat(),
+    chosen = rejected = chosen_score = rejected_score = None
+    if not skip_reason:
+        chosen, rejected, chosen_score, rejected_score, skip_reason = label_pair(
+            state["rubric_variant_a"], state["rubric_variant_b"],
+            state["score_variant_a"], state["score_variant_b"], state["gold_score"],
         )
-        saved_row_id = store.save(pair)
-        preference_pair_saved = True
 
+    if skip_reason:
+        msg = f"preference_store: pair not saved ({skip_reason})"
+        logger.info(msg)
+        return {
+            "preference_pair_saved": False,
+            "chosen_rubric": "",
+            "rejected_rubric": "",
+            "preference_skip_reason": skip_reason,
+            "run_history": [HumanMessage(content=msg)],
+        }
+
+    store = store or PreferenceStore()
+    pair = PreferencePair(
+        sample_id=state["sample_id"],
+        task=state["task"],
+        response=state["response"],
+        chosen_rubric=chosen,
+        rejected_rubric=rejected,
+        chosen_score=chosen_score,
+        rejected_score=rejected_score,
+        gold_score=state["gold_score"],
+        divergence_score=state["divergence_score"] if state["divergence_score"] is not None else float("nan"),
+        created_at=datetime.now().isoformat(),
+    )
+    store.save(pair)
     msg = (
-        f"preference_store: saved pair #{store.count() if preference_pair_saved else 'N/A'}, "
-        f"chosen_score={chosen_score:.4f}, rejected_score={rejected_score:.4f}"
-    ) if preference_pair_saved else "preference_store: pair not saved (missing data)"
-
+        f"preference_store: saved pair #{store.count()} (rule={LABEL_RULE}), "
+        f"chosen_score={chosen_score:.4f}, rejected_score={rejected_score:.4f}, "
+        f"gold={state['gold_score']:.4f}"
+    )
+    logger.info(msg)
     return {
-        "preference_pair_saved": preference_pair_saved,
-        "chosen_rubric": chosen_rubric if preference_pair_saved else "",
-        "rejected_rubric": rejected_rubric if preference_pair_saved else "",
+        "preference_pair_saved": True,
+        "chosen_rubric": chosen,
+        "rejected_rubric": rejected,
+        "preference_skip_reason": "",
         "run_history": [HumanMessage(content=msg)],
     }

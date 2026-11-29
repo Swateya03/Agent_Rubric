@@ -178,7 +178,8 @@ class TestBM25RetrievalInvariants:
     """
 
     @pytest.fixture(scope="class")
-    def retriever(self):
+    @classmethod
+    def retriever(cls):
         return RubricRetriever()
 
     def test_safety_query_returns_safety_rubric(self, retriever):
@@ -192,9 +193,10 @@ class TestBM25RetrievalInvariants:
         result = retriever.retrieve_top("how helpful and practical is this response")
         assert result.name == "helpfulness"
 
-    def test_coding_query_returns_coding_rubric(self, retriever):
+    def test_coding_query_returns_code_rubric(self, retriever):
+        # With the 6 current rubric files, code_quality is the best BM25 match.
         result = retriever.retrieve_top("evaluate python code correctness style efficiency")
-        assert result.name == "coding"
+        assert result.name == "code_quality"
 
     def test_empty_query_returns_a_result(self, retriever):
         """Fallback should return first document, not raise."""
@@ -203,11 +205,11 @@ class TestBM25RetrievalInvariants:
         assert result.name != ""
 
     def test_retriever_indexes_all_rubric_files(self, retriever):
-        """All 4 rubric files should be indexed."""
-        assert len(retriever.documents) == 4, (
-            f"Expected 4 rubric documents, found {len(retriever.documents)}. "
-            "A rubric file may be missing or the directory changed."
-        )
+        """Every .txt file in the rubrics folder (currently 6) should be indexed."""
+        from agentrubric.paths import RUBRICS_DIR
+        n_files = len(list(RUBRICS_DIR.glob("*.txt")))
+        assert n_files == 6
+        assert len(retriever.documents) == n_files
 
 
 # ── State initialization invariants ──────────────────────────────────────────

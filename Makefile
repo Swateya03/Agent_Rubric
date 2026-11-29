@@ -1,63 +1,83 @@
 # AgentRubric — common commands
 # Run: make help  to see all available commands
 # Requires: GNU make (pre-installed on Mac/Linux, install via chocolatey on Windows)
+#
+# All paths come from agentrubric/paths.py. Committed inputs live in
+# agentrubric/data/; everything generated goes to outputs/ (git-ignored),
+# or to $AGENTRUBRIC_OUTPUTS_DIR if set.
 
-.PHONY: help run verbose quiet export train verify test test-integration clean
+PY ?= python
+SMALL  = agentrubric/data/sample_responses_small.json
+FULL   = agentrubric/data/sample_responses.json
+
+.PHONY: help run verbose quiet export pairs splits train train-smoke eval eval-mock report verify test test-integration clean
 
 help:
 	@echo ""
 	@echo "  AgentRubric — available commands"
 	@echo ""
-	@echo "  Pipeline:"
-	@echo "    make run        Run pipeline on sample data (INFO logging)"
-	@echo "    make verbose    Run with full DEBUG output"
-	@echo "    make quiet      Run silently (WARNING and ERROR only)"
-	@echo "    make export     Run pipeline and export preference pairs"
+	@echo "  Pipeline (needs GROQ_API_KEY in .env):"
+	@echo "    make run        3-sample pipeline run (quick check)"
+	@echo "    make verbose    3-sample run with DEBUG output"
+	@echo "    make quiet      3-sample run, warnings/errors only"
+	@echo "    make export     Full 40-sample run, fresh DB, export preference pairs"
 	@echo ""
-	@echo "  Training:"
-	@echo "    make train      Quick-test reward model trainer (10 steps)"
+	@echo "  Training / evaluation:"
+	@echo "    make splits     Split exported pairs into train/eval (+ manifest)"
+	@echo "    make train      Train the reward model (LoRA, fp32; GPU recommended)"
+	@echo "    make train-smoke  10-step trainer plumbing check (not a result)"
+	@echo "    make eval       Pairwise accuracy on held-out pairs + benchmark"
+	@echo "    make eval-mock  Same, with a fake scorer (plumbing check, no model)"
+	@echo "    make report     HTML report from training + eval outputs"
 	@echo ""
 	@echo "  Development:"
-	@echo "    make test              Run tests (excludes API calls)"
-	@echo "    make test-integration  Run tests that require real API calls"
-	@echo "    make verify            Run all code quality checks"
-	@echo "    make clean             Remove caches and generated result files"
+	@echo "    make test              Run tests (no API key or network needed)"
+	@echo "    make test-integration  Run tests that make real Groq calls"
+	@echo "    make verify            Run code quality checks"
+	@echo "    make clean             Remove caches and generated outputs/"
 	@echo ""
 
 run:
-	python -m agentrubric.run_pipeline \
-		--data data/sample_responses.json
+	$(PY) -m agentrubric.run_pipeline --data $(SMALL) --sleep 5
 
 verbose:
-	python -m agentrubric.run_pipeline \
-		--data data/sample_responses.json \
-		--verbose
+	$(PY) -m agentrubric.run_pipeline --data $(SMALL) --sleep 5 --verbose
 
 quiet:
-	python -m agentrubric.run_pipeline \
-		--data data/sample_responses.json \
-		--quiet
+	$(PY) -m agentrubric.run_pipeline --data $(SMALL) --sleep 5 --quiet
 
 export:
-	python -m agentrubric.run_pipeline \
-		--data data/sample_responses.json \
-		--export-pairs \
-		--verbose
+	$(PY) -m agentrubric.run_pipeline --data $(FULL) --reset-db --export-pairs
+
+splits:
+	$(PY) -m agentrubric.training.dataset_prep
 
 train:
-	python -m agentrubric.training.reward_trainer --quick-test
+	$(PY) -m agentrubric.training.reward_trainer
+
+train-smoke:
+	$(PY) -m agentrubric.training.reward_trainer --quick-test
+
+eval:
+	$(PY) -m agentrubric.experiments.run_experiment
+
+eval-mock:
+	$(PY) -m agentrubric.experiments.run_experiment --mock
+
+report:
+	$(PY) -m agentrubric.dashboard.visualize
 
 verify:
-	python scripts/verify.py
+	$(PY) scripts/verify.py
 
 test:
-	python -m pytest agentrubric/tests/ -v --tb=short -m "not integration"
+	$(PY) -m pytest agentrubric/tests/ -v --tb=short -m "not integration"
 
 test-integration:
-	python -m pytest agentrubric/tests/ -v --tb=short -m "integration"
+	$(PY) -m pytest agentrubric/tests/ -v --tb=short -m "integration"
 
 clean:
 	@find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null; true
 	@find . -name "*.pyc" -delete 2>/dev/null; true
-	@rm -f data/results.json data/phase3_results.json
-	@echo "Cleaned."
+	@rm -rf outputs
+	@echo "Cleaned (removed outputs/)."

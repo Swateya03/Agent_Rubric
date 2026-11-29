@@ -17,7 +17,7 @@ include = ["agentrubric*"]
 
 [tool.pytest.ini_options]
 testpaths = ["agentrubric/tests"]
-pythonpath = ["agentrubric"]
+pythonpath = ["."]
 markers = [
     "integration: marks tests that make real API calls (deselect with -m 'not integration')",
 ]

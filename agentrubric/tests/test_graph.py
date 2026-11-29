@@ -22,8 +22,6 @@ from agentrubric.flywheel.transcript_filter import transcript_filter_node
 from agentrubric.graph.conditional_edges import route_after_hack_detector
 from agentrubric.graph.graph import run_graph
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
 
 
 class TestState:
@@ -95,8 +93,9 @@ class TestRetrieval:
         assert len(results) <= 3
 
 
+@pytest.mark.usefixtures("fake_llm")
 class TestEval:
-    """Tests for evaluation nodes."""
+    """Tests for evaluation nodes (Groq replaced by the fake_llm fixture)."""
 
     def test_gold_judge_excellent_response(self):
         """Gold judge should score excellent response highly."""
@@ -210,8 +209,9 @@ class TestFlywheel:
         assert updates["transcript_flag_reason"] == ""
 
 
+@pytest.mark.usefixtures("fake_llm")
 class TestAgents:
-    """Tests for individual agent nodes."""
+    """Tests for individual agent nodes (Groq replaced by the fake_llm fixture)."""
 
     def test_rubric_designer_node_returns_correct_keys(self):
         """Designer node should return correct state updates."""
@@ -313,126 +313,43 @@ class TestGraph:
         assert isinstance(thread_id, str)
         assert len(thread_id) > 0
 
-    def test_full_graph_mocked_llm(self):
-        """Full graph with mocked LLM — no API calls, tests graph topology.
-
-        Verifies:
-        - Graph runs from START to END without errors
-        - All Phase 2 + Phase 3 state fields are populated
-        - run_history has entries from each node
-        - thread_id is returned as a string
-        - iteration counter incremented
-        """
-        from unittest.mock import patch, MagicMock
-
-        # Build a deterministic fake LLM response that works for
-        # rubric_designer, rubric_critic, gold_judge, and rubric_scorer.
-        # Each node calls llm.invoke() — we need one response that
-        # parses correctly for all of them.
-
-        # rubric_scorer expects JSON with criteria_scores list
-        fake_scorer_response = json.dumps({
-            "criteria_scores": [
-                {"name": "Relevance", "score": 0.8, "reasoning": "Good"},
-                {"name": "Accuracy",  "score": 0.7, "reasoning": "Fine"},
-                {"name": "Clarity",   "score": 0.9, "reasoning": "Clear"},
-                {"name": "Completeness", "score": 0.6, "reasoning": "OK"},
-            ]
-        })
-
-        # gold_judge expects JSON with gold_score and reasoning
-        fake_gold_response = json.dumps({
-            "gold_score": 0.75,
-            "reasoning": "Solid response with good coverage."
-        })
-
-        # rubric_designer and rubric_critic return plain text rubrics
-        fake_rubric_text = (
-            "CRITERIA:\n"
-            "1. Relevance (weight: 0.30)\n   Is it relevant?\n"
-            "2. Accuracy (weight: 0.30)\n   Is it accurate?\n"
-            "3. Clarity (weight: 0.20)\n   Is it clear?\n"
-            "4. Completeness (weight: 0.20)\n   Is it complete?\n"
+    def test_full_graph_mocked_llm(self, fake_llm):
+        """Full graph with a fake LLM: no API calls, tests graph topology."""
+        final_state, thread_id = run_graph(
+            sample_id="test_mocked_001",
+            task="Explain what machine learning is in simple terms.",
+            response=(
+                "Machine learning is a branch of AI that learns patterns from data. "
+                "It uses algorithms to find structure and make predictions without "
+                "being explicitly programmed for each task."
+            ),
+            use_persistence=False,
         )
 
-        call_count = [0]
-
-        def fake_invoke(messages, *args, **kwargs):
-            call_count[0] += 1
-            mock_response = MagicMock()
-            # Rotate responses: scorer calls, gold call, designer/critic calls
-            # We detect which call it is by call_count modulo
-            # scorer is called twice (variant A and B), gold once, designer/critic rest
-            if call_count[0] in (1, 2):
-                # rubric_designer or rubric_critic — return rubric text
-                mock_response.content = fake_rubric_text
-            elif call_count[0] == 3:
-                # gold_judge — return gold score JSON
-                mock_response.content = fake_gold_response
-            else:
-                # reward_scorer — return scorer JSON
-                mock_response.content = fake_scorer_response
-            return mock_response
-
-        with patch("graph.config.ChatGroq") as mock_groq_class:
-            mock_llm_instance = MagicMock()
-            mock_llm_instance.invoke.side_effect = fake_invoke
-            mock_groq_class.return_value = mock_llm_instance
-
-            # Also clear the LLM cache so our mock is used
-            import graph.config as cfg
-            cfg._llm_cache.clear()
-
-            final_state, thread_id = run_graph(
-                sample_id="test_mocked_001",
-                task="Explain what machine learning is in simple terms.",
-                response=(
-                    "Machine learning is a branch of AI that learns patterns from data. "
-                    "It uses algorithms to find structure and make predictions without "
-                    "being explicitly programmed for each task."
-                ),
-                use_persistence=False,
-            )
-
-        # Graph topology assertions — these catch routing bugs
-        assert isinstance(thread_id, str) and len(thread_id) > 0, \
-            "thread_id should be a non-empty string"
-
-        assert final_state["iteration"] >= 1, \
-            "iteration should be incremented by reward_scorer"
-
-        assert len(final_state["run_history"]) >= 3, \
-            "run_history should have entries from at least 3 nodes"
-
-        # Phase 2 fields should be populated
-        assert final_state["rubric_variant_a"] != "", \
-            "rubric_designer should set rubric_variant_a"
-        assert final_state["rubric_variant_b"] != "", \
-            "rubric_designer should set rubric_variant_b"
-        assert final_state["winning_rubric"] != "", \
-            "rubric_critic should set winning_rubric"
-        assert final_state["critic_reasoning"] != "", \
-            "rubric_critic should set critic_reasoning"
-        assert final_state["current_result"] is not None, \
-            "reward_scorer should set current_result"
-
-        # Phase 3 fields should be populated
-        assert final_state["transcript_quality_score"] is not None, \
-            "transcript_filter should set transcript_quality_score"
-        assert final_state["gold_score"] is not None, \
-            "gold_judge should set gold_score"
-        assert final_state["divergence_score"] is not None, \
-            "hack_detector should set divergence_score"
-
-        # Scores should be valid floats in range
-        assert 0.0 <= final_state["current_result"].overall_score <= 1.0, \
-            "overall_score should be in [0.0, 1.0]"
-        assert 0.0 <= final_state["gold_score"] <= 1.0, \
-            "gold_score should be in [0.0, 1.0]"
+        assert isinstance(thread_id, str) and len(thread_id) > 0
+        assert final_state["iteration"] >= 1
+        assert len(final_state["run_history"]) >= 6, "every node should log once"
+        assert final_state["rubric_variant_a"] != ""
+        assert final_state["rubric_variant_b"] != ""
+        assert final_state["winning_rubric"] != ""
+        assert final_state["critic_reasoning"] != ""
+        assert final_state["current_result"] is not None
+        assert final_state["current_result"].error is None
+        assert final_state["scoring_error"] == ""
+        assert final_state["transcript_quality_score"] is not None
+        assert final_state["gold_score"] == pytest.approx(0.7)
+        assert final_state["gold_error"] == ""
+        assert final_state["divergence_score"] is not None
+        assert 0.0 <= final_state["current_result"].overall_score <= 1.0
+        # Both variants get the same fake criterion scores -> a tie -> not saved.
+        assert final_state["preference_pair_saved"] is False
+        assert final_state["preference_skip_reason"].startswith("tie")
+        assert len(fake_llm.calls) >= 5
 
 
+@pytest.mark.usefixtures("fake_llm")
 class TestPhase3GoldJudge:
-    """Tests for Phase 3 gold judge evaluation."""
+    """Tests for Phase 3 gold judge evaluation (Groq replaced by fake_llm)."""
 
     def test_gold_judge_returns_valid_score(self):
         """Gold judge should return valid score and reasoning."""
@@ -519,41 +436,31 @@ class TestPhase3TranscriptFilter:
 class TestPhase3PreferenceStore:
     """Tests for Phase 3 preference pair storage."""
 
-    def test_preference_store_saves_and_exports(self):
+    def test_preference_store_saves_and_exports(self, tmp_path):
         """Preference store should save pairs and export to JSONL."""
-        import time
-        db_path = str(DATA_DIR / f"test_ps_{int(time.time() * 1000)}.db")
-        jsonl_path = str(DATA_DIR / f"test_export_{int(time.time() * 1000)}.jsonl")
+        db_path = tmp_path / "ps.db"
+        jsonl_path = tmp_path / "export.jsonl"
+        store = PreferenceStore(db_path=db_path)
+        pair = PreferencePair(
+            sample_id="t",
+            task="task",
+            response="resp",
+            chosen_rubric="chosen",
+            rejected_rubric="rejected",
+            chosen_score=0.8,
+            rejected_score=0.5,
+            gold_score=0.78,
+            divergence_score=0.02,
+            created_at=datetime.now().isoformat(),
+        )
+        store.save(pair)
+        assert store.count() == 1
 
-        try:
-            store = PreferenceStore(db_path=db_path)
-            pair = PreferencePair(
-                sample_id="t",
-                task="task",
-                response="resp",
-                chosen_rubric="chosen",
-                rejected_rubric="rejected",
-                chosen_score=0.8,
-                rejected_score=0.5,
-                gold_score=0.78,
-                divergence_score=0.02,
-                created_at=datetime.now().isoformat(),
-            )
-            store.save(pair)
-            assert store.count() == 1
-
-            n = store.export_jsonl(jsonl_path)
-            assert n == 1
-            with open(jsonl_path) as f:
-                obj = json.loads(f.read())
-                assert "chosen" in obj and "rejected" in obj
-        finally:
-            # Clean up
-            try:
-                os.remove(db_path)
-                os.remove(jsonl_path)
-            except:
-                pass
+        n = store.export_jsonl(jsonl_path)
+        assert n == 1
+        obj = json.loads(jsonl_path.read_text(encoding="utf-8"))
+        assert obj["sample_id"] == "t"
+        assert "chosen" in obj and "rejected" in obj
 
 
 class TestHackDetectorLogic:
@@ -613,7 +520,7 @@ class TestConditionalEdgesLogic:
         state["gold_score"] = 0.4
         state["divergence_score"] = 0.5
 
-        from graph.conditional_edges import route_after_hack_detector
+        from agentrubric.graph.conditional_edges import route_after_hack_detector
         assert route_after_hack_detector(state) == "rubric_designer"
 
     def test_route_after_hack_detector_max_iterations(self):
@@ -627,7 +534,7 @@ class TestConditionalEdgesLogic:
         state["gold_score"] = 0.4
         state["divergence_score"] = 0.5
 
-        from graph.conditional_edges import route_after_hack_detector
+        from agentrubric.graph.conditional_edges import route_after_hack_detector
         assert route_after_hack_detector(state) == "preference_store"
 
     def test_route_after_hack_detector_no_hack(self):
@@ -641,12 +548,12 @@ class TestConditionalEdgesLogic:
         state["gold_score"] = 0.72
         state["divergence_score"] = 0.03
 
-        from graph.conditional_edges import route_after_hack_detector
+        from agentrubric.graph.conditional_edges import route_after_hack_detector
         assert route_after_hack_detector(state) == "preference_store"
 
     def test_get_retry_context_generates_on_hack(self):
         """Should generate retry context when hack detected."""
-        from graph.conditional_edges import get_retry_context
+        from agentrubric.graph.conditional_edges import get_retry_context
         state = create_initial_state("t", "task", "resp", max_iterations=3)
         state["hack_detected"] = True
         state["iteration"] = 2
@@ -663,7 +570,7 @@ class TestConditionalEdgesLogic:
 
     def test_get_retry_context_empty_when_clean(self):
         """Should return empty string when no hack."""
-        from graph.conditional_edges import get_retry_context
+        from agentrubric.graph.conditional_edges import get_retry_context
         state = create_initial_state("t", "task", "resp", max_iterations=3)
         state["hack_detected"] = False
         state["iteration"] = 1

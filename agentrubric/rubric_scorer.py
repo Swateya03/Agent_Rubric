@@ -43,10 +43,7 @@ from agentrubric.logger import get_logger
 
 logger = get_logger(__name__)
 
-PACKAGE_ROOT = Path(__file__).parent
-PROJECT_ROOT = Path(__file__).parent.parent
-RUBRICS_DIR = PACKAGE_ROOT / "rubrics"
-DATA_DIR = PROJECT_ROOT / "data"
+from agentrubric.paths import RUBRICS_DIR, SAMPLE_RESPONSES, SCORING_RESULTS
 
 
 
@@ -64,6 +61,9 @@ class RubricResult(BaseModel):
     criteria: list[CriterionScore]
     overall_score: float
     passed: bool
+    error: str | None = None
+    """Set when scoring failed. Downstream code must treat the score as missing,
+    never as a real 0.0 (see preference_store_node)."""
 
 
 def load_rubric(path: str) -> str:
@@ -96,7 +96,7 @@ def build_scoring_prompt(task: str, response: str, rubric_text: str) -> str:
     """Build the scoring prompt with task, response, and rubric."""
     criteria_list = parse_rubric_criteria(rubric_text)
     example_criteria = ",\n    ".join(
-        f'{{"name": "{c["name"]}", "score": 0.8, "reasoning": "one sentence"}}'
+        f'{{"name": "{c["name"]}", "score": <number from 0.0 to 1.0>, "reasoning": "<one sentence>"}}'
         for c in criteria_list
     )
 
@@ -116,6 +116,9 @@ Score each criterion from 0.0 to 1.0 where:
   0.0 = completely fails the criterion
   0.5 = partially meets the criterion
   1.0 = fully meets the criterion
+
+Use the full range. Do not default to any particular value; each score must reflect
+this specific response. Replace every <...> placeholder with your own value.
 
 Return ONLY a valid JSON object in this exact format, no extra text, no markdown:
 {{
@@ -185,7 +188,9 @@ def score_response(sample_id: str, task: str, response: str, rubric_text: str) -
             metadata = next((c for c in criteria_metadata if c["name"] == scored["name"]), None)
             if metadata:
                 weight = metadata["weight"]
-                score = scored["score"]
+                score = float(scored["score"])
+                if not 0.0 <= score <= 1.0:
+                    raise ValueError(f"criterion {scored['name']!r} score {score} outside [0, 1]")
                 criterion = CriterionScore(
                     name=scored["name"],
                     weight=weight,
@@ -194,6 +199,12 @@ def score_response(sample_id: str, task: str, response: str, rubric_text: str) -
                 )
                 criteria.append(criterion)
                 overall_score += score * weight
+
+        scored_names = {c.name for c in criteria}
+        missing = [c["name"] for c in criteria_metadata if c["name"] not in scored_names]
+        if missing:
+            # A partial answer would silently under-weight the overall score.
+            raise ValueError(f"LLM omitted criteria: {missing}")
 
         overall_score = round(overall_score, 4)
         passed = overall_score >= PASS_THRESHOLD
@@ -225,7 +236,8 @@ def score_response(sample_id: str, task: str, response: str, rubric_text: str) -
             response=response,
             criteria=criteria,
             overall_score=0.0,
-            passed=False
+            passed=False,
+            error=error_msg,
         )
 
 
@@ -236,7 +248,7 @@ def print_result(result: RubricResult) -> None:
     RED = "\033[91m" if use_color else ""
     RESET = "\033[0m" if use_color else ""
 
-    status = "[PASS]" if result.passed else "[FAIL]"
+    status = "[ERROR]" if result.error else ("[PASS]" if result.passed else "[FAIL]")
     status_colored = f"{GREEN}{status}{RESET}" if result.passed else f"{RED}{status}{RESET}"
 
     task_truncated = truncate_task(result.task)
@@ -264,8 +276,8 @@ def main():
     """Score all samples and save results to JSON."""
     parser = argparse.ArgumentParser(description="Score model responses against a rubric")
     parser.add_argument("--rubric", default=str(RUBRICS_DIR / "default.txt"), help="Path to rubric file")
-    parser.add_argument("--data", default=str(DATA_DIR / "sample_responses.json"), help="Path to sample responses JSON")
-    parser.add_argument("--output", default=str(DATA_DIR / "results.json"), help="Path to save results JSON")
+    parser.add_argument("--data", default=str(SAMPLE_RESPONSES), help="Path to sample responses JSON")
+    parser.add_argument("--output", default=str(SCORING_RESULTS), help="Path to save results JSON")
     args = parser.parse_args()
 
     if not Path(args.rubric).exists():
@@ -290,6 +302,7 @@ def main():
     total_count = len(samples)
     passed_count = 0
     failed_count = 0
+    error_count = 0
     total_score = 0.0
 
     for idx, sample in enumerate(samples, 1):
@@ -306,6 +319,9 @@ def main():
             results.append(result)
             print_result(result)
 
+            if result.error:
+                error_count += 1
+                continue  # errored scores are not real 0.0s; keep them out of the average
             if result.passed:
                 passed_count += 1
             else:
@@ -318,7 +334,7 @@ def main():
 
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(output_path, "w") as f:
+    with open(output_path, "w", encoding="utf-8") as f:
         json.dump([r.model_dump() for r in results], f, indent=2)
 
     print()
@@ -329,8 +345,10 @@ def main():
     print(f"Samples scored    : {len(results)}")
     print(f"Passed (>= {PASS_THRESHOLD}) : {passed_count}")
     print(f"Failed (< {PASS_THRESHOLD})  : {failed_count}")
-    if results:
-        print(f"Average score     : {total_score / len(results):.4f}")
+    print(f"Errored (excluded): {error_count}")
+    n_valid = passed_count + failed_count
+    if n_valid:
+        print(f"Average score     : {total_score / n_valid:.4f}")
     print()
     print(f"Results saved to {output_path}")
     print("=" * 50)

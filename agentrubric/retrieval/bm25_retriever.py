@@ -12,8 +12,7 @@ from pathlib import Path
 
 from rank_bm25 import BM25Okapi
 
-PACKAGE_ROOT = Path(__file__).parent.parent
-RUBRICS_DIR = PACKAGE_ROOT / "rubrics"
+from agentrubric.paths import RUBRICS_DIR
 
 
 @dataclass

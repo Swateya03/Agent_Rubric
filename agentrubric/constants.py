@@ -65,3 +65,26 @@ ALPHA_RATIO_MIN        = 0.5
 
 QUALITY_FLAG_THRESHOLD = 0.5
 # transcript_quality_score below this → transcript_flagged = True
+
+# ── Gold judge input size ────────────────────────────────────────────────────
+GOLD_MAX_TASK_CHARS     = 2000
+GOLD_MAX_RESPONSE_CHARS = 6000
+# Characters of task / response shown to the gold judge. The earlier limits
+# (300 / 500) cut most CodeFeedback responses off mid-code, so the judge could
+# not see whether the code was correct (see docs/AUDIT.md).
+
+# ── Preference pairs ─────────────────────────────────────────────────────────
+MIN_PREFERENCE_MARGIN = 0.02
+# A pair is saved only if one rubric's score is closer to the gold score than
+# the other's by at least this much. Smaller gaps are ties: the label would be
+# arbitrary, so the pair is skipped.
+
+GOLD_MIN_STD = 0.02
+# If the gold scores of a batch have a standard deviation below this, the gold
+# judge is not discriminating between samples and run_pipeline warns loudly.
+
+SKIP_HACKED_PAIRS = True
+# If the final iteration is still flagged as a hack, skip the pair.
+# Open question (docs/AUDIT.md): under the closer-to-gold rule, hacked samples
+# give correctly-labelled pairs (lenient rubric = rejected), so keeping them may
+# be the more useful choice. Kept True until that is decided.
