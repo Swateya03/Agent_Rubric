@@ -50,3 +50,43 @@ def truncate_rubric(rubric: str) -> str:
 def truncate_reasoning(reasoning: str) -> str:
     """Truncate criterion reasoning for print_result() using MAX_REASONING_DISPLAY."""
     return truncate(reasoning, MAX_REASONING_DISPLAY)
+
+
+_THINK_RE = None
+
+
+def strip_reasoning(text: str) -> str:
+    """Remove <think>...</think> blocks some reasoning models put in content."""
+    global _THINK_RE
+    import re
+
+    if _THINK_RE is None:
+        _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+    return _THINK_RE.sub("", text or "").strip()
+
+
+def extract_json_object(text: str) -> dict:
+    """Parse the first complete JSON object in ``text``.
+
+    Tolerates code fences, <think> blocks and prose around the JSON (reasoning
+    models sometimes add a sentence). Raises ValueError if none parses.
+    """
+    import json
+
+    cleaned = strip_reasoning(text)
+    try:
+        obj = json.loads(cleaned)
+        if isinstance(obj, dict):
+            return obj
+    except (json.JSONDecodeError, ValueError):
+        pass
+    decoder = json.JSONDecoder()
+    for i, ch in enumerate(cleaned):
+        if ch == "{":
+            try:
+                obj, _ = decoder.raw_decode(cleaned[i:])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                return obj
+    raise ValueError(f"no JSON object found in: {cleaned[:200]!r}")

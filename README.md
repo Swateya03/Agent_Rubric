@@ -233,7 +233,7 @@ scripts/
 ## ⚠️ 10 — Limitations and Future Work
 
 - **Small data.** The 40 CodeFeedback tasks give at most 40 pairs. Scaling the pipeline to hundreds of tasks is the obvious next step.
-- **LLM labels.** The gold judge is Llama-3.1-8B. Labels are only as good as that judge, so checking it against human labels on a sample would show how far to trust it.
+- **LLM labels.** The gold judge is `openai/gpt-oss-120b` (the proxy scorer is the smaller `gpt-oss-20b`). Labels are only as good as that judge, so checking it against human labels on a sample would show how far to trust it.
 - **Small reward model.** Qwen2-1.5B with LoRA; the code is model-agnostic.
 - **Rubric vs. response preference.** The reward model scores rubrics, not responses, so a response-level benchmark only tests transfer.
 - **Hacked samples.** They are stored with a flag. Results will be reported both without them (main) and with them.

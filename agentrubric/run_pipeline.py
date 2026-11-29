@@ -270,7 +270,48 @@ def run_all_samples(
         if on_result is not None:
             on_result(results[-1])
 
+        daily = _daily_limit_text(results[-1])
+        if daily:
+            raise DailyLimitReached(
+                f"Stopping: Groq daily limit reached at {sample_id} ({daily[:200]}). "
+                "Progress is saved. Re-run with --resume after the limit resets (UTC day)."
+            )
+        fatal = _fatal_error_text(results[-1])
+        if fatal:
+            raise FatalLLMError(
+                f"Stopping: {sample_id} hit an error that retrying cannot fix ({fatal[:300]}). "
+                "Progress so far is saved; fix the model id / API key and re-run with --resume."
+            )
+
     return results
+
+
+class FatalLLMError(RuntimeError):
+    """A wrong model id or bad API key: every further sample would fail too."""
+
+
+class DailyLimitReached(RuntimeError):
+    """Groq tokens/requests-per-day cap hit; remaining samples must wait."""
+
+
+def _daily_limit_text(r: dict) -> str:
+    from agentrubric.config import is_daily_limit_error
+
+    for key in ("error_message", "gold_error", "scoring_error"):
+        text = r.get(key) or ""
+        if text and is_daily_limit_error(text):
+            return text
+    return ""
+
+
+def _fatal_error_text(r: dict) -> str:
+    from agentrubric.config import is_fatal_llm_error
+
+    for key in ("error_message", "gold_error", "scoring_error"):
+        text = r.get(key) or ""
+        if text and is_fatal_llm_error(text):
+            return text
+    return ""
 
 
 def result_is_complete(r: dict) -> bool:
@@ -425,6 +466,11 @@ def main():
         "If the DB is missing locally but the backup exists, it is restored first.",
     )
     parser.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        help="Skip the one-call-per-model check at start (not recommended)",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=None,
@@ -451,12 +497,15 @@ def main():
 
     configure_log_level(verbose=args.verbose, quiet=args.quiet)
 
-    from agentrubric.config import GROQ_API_KEY
+    from agentrubric.config import GROQ_API_KEY, preflight
     if not GROQ_API_KEY:
         raise SystemExit(
             "GROQ_API_KEY is not set. Copy .env.example to .env and add your key. "
             "(Refusing to run: every LLM call would fail and no real scores would be produced.)"
         )
+    if not args.skip_preflight:
+        models = preflight()
+        print("Models:", ", ".join(f"{r}={m}" for r, m in models.items()))
 
     add_file_handler(PIPELINE_DIR / "pipeline.log")
 
@@ -501,14 +550,22 @@ def main():
             btmp.replace(backup)
 
     logger.info("Running pipeline...")
-    run_all_samples(
-        pending,
-        verbose=args.verbose,
-        hack_threshold=args.hack_threshold,
-        max_iterations=args.max_iterations,
-        sleep_seconds=args.sleep,
-        on_result=save_progress,
-    )
+    try:
+        run_all_samples(
+            pending,
+            verbose=args.verbose,
+            hack_threshold=args.hack_threshold,
+            max_iterations=args.max_iterations,
+            sleep_seconds=args.sleep,
+            on_result=save_progress,
+        )
+    except FatalLLMError as e:
+        raise SystemExit(str(e)) from e
+    except DailyLimitReached as e:
+        print(str(e))
+        n_done = sum(1 for r in merge_results(previous, new_results, order) if result_is_complete(r))
+        print(f"Complete so far: {n_done}/{len(order)}")
+        raise SystemExit(3) from e
     results = merge_results(previous, new_results, order)
     output_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
@@ -522,6 +579,7 @@ def main():
     if n_incomplete or n_missing:
         print("Re-run with --resume to retry errored / missing samples.")
     print()
+    n_complete = len(results) - n_incomplete
 
     # Export preference pairs if requested
     if args.export_pairs:
@@ -531,6 +589,9 @@ def main():
         print(f"Exported {n} preference pairs to {export_path}")
         print("Next: python -m agentrubric.training.dataset_prep  (makes train/eval splits)")
         print()
+
+    if pending and n_complete == 0:
+        raise SystemExit("No sample completed without errors; see the log. Not continuing.")
 
 
 if __name__ == "__main__":

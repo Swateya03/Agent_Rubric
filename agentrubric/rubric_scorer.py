@@ -38,7 +38,7 @@ from langchain_core.output_parsers import StrOutputParser
 from pydantic import BaseModel
 from groq import RateLimitError, AuthenticationError
 from agentrubric.constants import PASS_THRESHOLD
-from agentrubric.utils import truncate_task, truncate_reasoning
+from agentrubric.utils import truncate_task, truncate_reasoning, extract_json_object
 from agentrubric.logger import get_logger
 
 logger = get_logger(__name__)
@@ -133,7 +133,7 @@ def call_llm(prompt: str) -> str:
     """Call Groq LLM with the prompt and return raw output."""
     try:
         logger.debug("LLM call prompt length: %d chars", len(prompt))
-        llm = get_llm(temperature=0)
+        llm = get_llm(temperature=0, role="scorer")
         prompt_template = PromptTemplate(template="{prompt}", input_variables=["prompt"])
         chain = prompt_template | llm | StrOutputParser()
         result = chain.invoke({"prompt": prompt})
@@ -151,22 +151,11 @@ def call_llm(prompt: str) -> str:
 
 def parse_llm_output(raw_output: str) -> list[dict]:
     """Parse LLM output and extract criteria_scores list."""
-    output = raw_output.strip()
-
-    if "```json" in output:
-        start = output.find("```json") + 7
-        end = output.find("```", start)
-        output = output[start:end].strip()
-    elif "```" in output:
-        start = output.find("```") + 3
-        end = output.find("```", start)
-        output = output[start:end].strip()
-
     try:
-        data = json.loads(output)
-        return data.get("criteria_scores", [])
-    except (json.JSONDecodeError, ValueError) as e:
+        data = extract_json_object(raw_output)
+    except ValueError:
         raise ValueError(f"Failed to parse LLM output: {raw_output[:200]}")
+    return data.get("criteria_scores", [])
 
 
 def score_response(sample_id: str, task: str, response: str, rubric_text: str) -> RubricResult:

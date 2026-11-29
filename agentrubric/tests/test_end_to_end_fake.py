@@ -104,3 +104,58 @@ def test_pipeline_cli_resume(fake_llm, tmp_path, monkeypatch, capsys):
     assert seen == [s["id"] for s in samples[2:]]
     final = json.loads(out.read_text(encoding="utf-8"))
     assert [r["sample_id"] for r in final] == [s["id"] for s in samples]
+
+
+def test_pipeline_stops_on_fatal_error(fake_llm, tmp_path, monkeypatch):
+    """A retired model must stop the run after ONE sample, not burn through 120."""
+    import agentrubric.run_pipeline as rp
+    import agentrubric.config as cfg
+
+    monkeypatch.setattr(cfg, "GROQ_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(rp, "PIPELINE_DIR", tmp_path)
+    samples = json.loads(SAMPLE_RESPONSES.read_text(encoding="utf-8"))[:5]
+    data = tmp_path / "in.json"
+    data.write_text(json.dumps(samples), encoding="utf-8")
+    out = tmp_path / "r.json"
+    seen = []
+
+    def dead(sample, *a, **k):
+        seen.append(sample["id"])
+        raise RuntimeError("Error code: 404 - {'error': {'code': 'model_not_found'}}")
+
+    monkeypatch.setattr(rp, "_process_single_sample", dead)
+    monkeypatch.setattr("sys.argv", ["run_pipeline", "--data", str(data), "--output", str(out),
+                                     "--sleep", "0", "--quiet", "--skip-preflight"])
+    with pytest.raises(SystemExit, match="retrying cannot fix"):
+        rp.main()
+    assert seen == [samples[0]["id"]]
+    assert len(json.loads(out.read_text())) == 1  # progress saved before stopping
+
+
+def test_pipeline_stops_cleanly_at_daily_limit(fake_llm, tmp_path, monkeypatch, capsys):
+    import agentrubric.run_pipeline as rp
+    import agentrubric.config as cfg
+
+    monkeypatch.setattr(cfg, "GROQ_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(rp, "PIPELINE_DIR", tmp_path)
+    samples = json.loads(SAMPLE_RESPONSES.read_text(encoding="utf-8"))[:4]
+    data = tmp_path / "in.json"
+    data.write_text(json.dumps(samples), encoding="utf-8")
+    out = tmp_path / "r.json"
+    real = rp._process_single_sample
+
+    def limited(sample, *a, **k):
+        if sample["id"] == samples[2]["id"]:
+            raise RuntimeError("Error code: 429 - Rate limit reached ... on tokens per day (TPD): Limit 200000")
+        return real(sample, *a, **k)
+
+    monkeypatch.setattr(rp, "_process_single_sample", limited)
+    monkeypatch.setattr("sys.argv", ["run_pipeline", "--data", str(data), "--output", str(out),
+                                     "--sleep", "0", "--quiet", "--skip-preflight"])
+    with pytest.raises(SystemExit) as ei:
+        rp.main()
+    assert ei.value.code == 3
+    assert "daily limit" in capsys.readouterr().out
+    saved = json.loads(out.read_text())
+    assert [r["sample_id"] for r in saved] == [s["id"] for s in samples[:3]]
+    assert sum(rp.result_is_complete(r) for r in saved) == 2

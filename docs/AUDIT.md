@@ -254,3 +254,28 @@ Still unverified until the Colab run:
 * whether the de-anchored gold judge discriminates (the notebook stops at a
   gate if std < 0.02),
 * Groq's daily limits for 120 samples.
+
+### 3.1 First Colab attempt (2026-11-29): no data, and why
+
+All 120 samples failed within seconds with
+`404 model_not_found: The model 'llama-3.1-8b-instant' does not exist`.
+Groq shut that model down for free and developer tiers on 2026-08-16
+(recommended replacement: `openai/gpt-oss-20b`).
+No data was produced, and nothing was wrong with the pipeline logic itself.
+
+Fixes:
+
+* **Models per role.**
+  * The gold judge and rubric designer use `openai/gpt-oss-120b`; the scorer uses
+    `openai/gpt-oss-20b`.
+  * A stronger gold than proxy matches the proxy/gold setup this project borrows
+    from Gao et al. 2022.
+  * Groq rate limits apply per model, so two models give roughly twice the daily budget.
+  * Reasoning effort is set to `low`.
+  * The critic's LLM sentence is off by default, since it is never used for labels.
+* **Fail fast.**
+  * `run_pipeline` makes one preflight call per model.
+  * It stops after the first sample with an unfixable error (wrong model id, bad key).
+  * It stops cleanly (exit code 3) when the daily token cap is hit.
+  * The notebook halts on any failed step instead of carrying on with empty data.
+* **Robust parsing.** JSON is extracted even if a model adds prose or `<think>` blocks.
