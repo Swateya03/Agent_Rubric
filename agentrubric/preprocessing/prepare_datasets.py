@@ -174,32 +174,31 @@ def prepare_code_preference_eval(output_path: str = None, num_samples: int = 200
     return len(pairs)
 
 
-def main():
-    """Download and prepare both datasets."""
-    print("\n" + "="*60)
-    print("AgentRubric Dataset Preparation")
-    print("="*60)
+def main(argv=None):
+    """Download and prepare the datasets.
 
-    # Phase 3: CodeFeedback input (reduced to 40 for Groq free tier)
-    phase3_count = prepare_codefeedback(num_samples=40)
+    Examples:
+        # 120 CodeFeedback samples for the Phase C run (first 120 rows, deterministic;
+        # the first 40 are the committed sample_responses.json)
+        python -m agentrubric.preprocessing.prepare_datasets --codefeedback 120 \
+            --codefeedback-output outputs/inputs/sample_responses_120.json --no-benchmark
+    """
+    import argparse
 
-    # Phase 4: Code-Preference-Pairs evaluation
-    phase4_count = prepare_code_preference_eval(num_samples=200)
+    parser = argparse.ArgumentParser(description="Prepare AgentRubric datasets (needs Hugging Face access)")
+    parser.add_argument("--codefeedback", type=int, default=40, help="Number of CodeFeedback samples (0 to skip)")
+    parser.add_argument("--codefeedback-output", default=str(SAMPLE_RESPONSES))
+    parser.add_argument("--no-benchmark", action="store_true", help="Do not rebuild the 200-pair benchmark")
+    parser.add_argument("--benchmark-output", default=str(BENCHMARK_EVAL))
+    args = parser.parse_args(argv)
 
-    print(f"\n{'='*60}")
-    print("DATASET PREPARATION COMPLETE")
-    print(f"{'='*60}")
-    print(f"Phase 3 (input):       {phase3_count} coding task-response pairs")
-    print(f"Phase 4 (evaluation):  {phase4_count} preference pairs")
-    print(f"\nNext steps:")
-    print(f"  1. Run Phase 3 pipeline:")
-    print(f"     python agentrubric/run_pipeline.py --data data/sample_responses.json --export-pairs")
-    print(f"  2. Train Phase 4 model on generated preference pairs:")
-    print(f"     python agentrubric/training/reward_trainer.py")
-    print(f"  3. Evaluate on benchmark:")
-    print(f"     python agentrubric/experiments/evaluate_on_benchmark.py")
-    print(f"{'='*60}\n")
+    n_in = prepare_codefeedback(args.codefeedback_output, num_samples=args.codefeedback) if args.codefeedback else 0
+    n_bench = 0 if args.no_benchmark else prepare_code_preference_eval(args.benchmark_output, num_samples=200)
+    print(f"\nCodeFeedback samples: {n_in} -> {args.codefeedback_output}")
+    if not args.no_benchmark:
+        print(f"Benchmark pairs:      {n_bench} -> {args.benchmark_output}")
+    return 0 if (n_in or not args.codefeedback) else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

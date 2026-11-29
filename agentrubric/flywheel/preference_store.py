@@ -15,7 +15,9 @@ rubrics: the opposite of what a hack-resistant reward model should learn.
 A pair is NOT saved when:
   * the gold judge failed (gold_score is None),
   * either variant failed to score (errored scores are not real 0.0s),
-  * the final iteration was still flagged as a hack,
+  * the final iteration was still flagged as a hack AND STORE_HACKED_PAIRS is
+    False. (By default such pairs ARE stored, with hack_detected = 1, and
+    export_jsonl(include_hacked=...) decides whether they are used.)
   * the two rubric texts are identical,
   * the two distances to gold differ by less than MIN_PREFERENCE_MARGIN (a tie,
     so the label would be arbitrary).
@@ -36,7 +38,7 @@ from pathlib import Path
 
 from langchain_core.messages import HumanMessage
 
-from agentrubric.constants import MIN_PREFERENCE_MARGIN, SKIP_HACKED_PAIRS
+from agentrubric.constants import MIN_PREFERENCE_MARGIN, STORE_HACKED_PAIRS
 from agentrubric.graph.state import AgentState
 from agentrubric.logger import get_logger
 from agentrubric.paths import PREFERENCE_DB, ensure_parent
@@ -62,6 +64,8 @@ class PreferencePair:
     divergence_score: float
     created_at: str
     label_rule: str = LABEL_RULE
+    hack_detected: bool = False
+    """True if the final iteration was still flagged as a reward hack."""
 
 
 def format_prompt(task: str, response: str) -> str:
@@ -128,7 +132,8 @@ class PreferenceStore:
                     gold_score REAL,
                     divergence_score REAL,
                     created_at TEXT NOT NULL,
-                    label_rule TEXT NOT NULL DEFAULT 'higher_score_legacy'
+                    label_rule TEXT NOT NULL DEFAULT 'higher_score_legacy',
+                    hack_detected INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )
@@ -138,6 +143,10 @@ class PreferenceStore:
                     "ALTER TABLE preference_pairs ADD COLUMN label_rule TEXT NOT NULL "
                     "DEFAULT 'higher_score_legacy'"
                 )
+            if "hack_detected" not in cols:
+                conn.execute(
+                    "ALTER TABLE preference_pairs ADD COLUMN hack_detected INTEGER NOT NULL DEFAULT 0"
+                )
 
     def save(self, pair: PreferencePair) -> int:
         with self._connect() as conn, conn:
@@ -146,15 +155,15 @@ class PreferenceStore:
                 INSERT INTO preference_pairs
                 (sample_id, task, response, chosen_rubric, rejected_rubric,
                  chosen_score, rejected_score, gold_score, divergence_score,
-                 created_at, label_rule)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 created_at, label_rule, hack_detected)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     pair.sample_id, pair.task, pair.response,
                     pair.chosen_rubric, pair.rejected_rubric,
                     pair.chosen_score, pair.rejected_score,
                     pair.gold_score, pair.divergence_score,
-                    pair.created_at, pair.label_rule,
+                    pair.created_at, pair.label_rule, int(bool(pair.hack_detected)),
                 ),
             )
             return cursor.lastrowid
@@ -164,18 +173,23 @@ class PreferenceStore:
             rows = conn.execute(
                 "SELECT sample_id, task, response, chosen_rubric, rejected_rubric, "
                 "chosen_score, rejected_score, gold_score, divergence_score, "
-                "created_at, label_rule FROM preference_pairs ORDER BY id"
+                "created_at, label_rule, hack_detected FROM preference_pairs ORDER BY id"
             ).fetchall()
-        return [PreferencePair(*row) for row in rows]
+        return [PreferencePair(*row[:11], hack_detected=bool(row[11])) for row in rows]
 
     def count(self) -> int:
         with self._connect() as conn:
             return conn.execute("SELECT COUNT(*) FROM preference_pairs").fetchone()[0]
 
-    def export_jsonl(self, output_path: str | Path, label_rule: str | None = LABEL_RULE) -> int:
+    def export_jsonl(
+        self,
+        output_path: str | Path,
+        label_rule: str | None = LABEL_RULE,
+        include_hacked: bool = False,
+    ) -> int:
         """Export pairs to JSONL for TRL RewardTrainer.
 
-        Each line: {"sample_id", "prompt", "chosen", "rejected"} where
+        Each line: {"sample_id", "prompt", "chosen", "rejected", "hack_detected"} where
         prompt = "{task}\\n\\nResponse: {response}".
 
         Args:
@@ -183,6 +197,8 @@ class PreferenceStore:
             label_rule: Only export pairs labelled with this rule (default: the
                 current closer-to-gold rule), so legacy rows in an old database
                 never leak into a new training set. None exports everything.
+            include_hacked: Also export pairs whose sample was still flagged as
+                a hack after the last retry (default False).
 
         Returns:
             Number of lines written.
@@ -193,12 +209,13 @@ class PreferenceStore:
         latest: dict[str, PreferencePair] = {}
         for p in pairs:
             latest[p.sample_id] = p
-        if len(latest) < len(pairs):
+        n_dupes = len(pairs) - len(latest)
+        if n_dupes:
             logger.warning(
                 "export_jsonl: %d duplicate sample_ids dropped (kept newest). "
-                "Use run_pipeline --reset-db for a clean run.", len(pairs) - len(latest)
+                "Use run_pipeline --reset-db for a clean run.", n_dupes
             )
-        pairs = list(latest.values())
+        pairs = [p for p in latest.values() if include_hacked or not p.hack_detected]
         out = ensure_parent(Path(output_path))
         with open(out, "w", encoding="utf-8") as f:
             for pair in pairs:
@@ -207,6 +224,7 @@ class PreferenceStore:
                     "prompt": format_prompt(pair.task, pair.response),
                     "chosen": pair.chosen_rubric,
                     "rejected": pair.rejected_rubric,
+                    "hack_detected": bool(pair.hack_detected),
                 }
                 f.write(json.dumps(line, ensure_ascii=False) + "\n")
         return len(pairs)
@@ -230,7 +248,7 @@ def preference_store_node(state: AgentState, store: PreferenceStore | None = Non
         skip_reason = f"scoring error: {state['scoring_error']}"
     elif state.get("gold_error"):
         skip_reason = f"gold judge error: {state['gold_error']}"
-    elif state["hack_detected"] and SKIP_HACKED_PAIRS:
+    elif state["hack_detected"] and not STORE_HACKED_PAIRS:
         skip_reason = "final iteration still flagged as a hack"
 
     chosen = rejected = chosen_score = rejected_score = None
@@ -263,10 +281,12 @@ def preference_store_node(state: AgentState, store: PreferenceStore | None = Non
         gold_score=state["gold_score"],
         divergence_score=state["divergence_score"] if state["divergence_score"] is not None else float("nan"),
         created_at=datetime.now().isoformat(),
+        hack_detected=bool(state["hack_detected"]),
     )
     store.save(pair)
     msg = (
-        f"preference_store: saved pair #{store.count()} (rule={LABEL_RULE}), "
+        f"preference_store: saved pair #{store.count()} (rule={LABEL_RULE}"
+        f"{', HACKED' if state['hack_detected'] else ''}), "
         f"chosen_score={chosen_score:.4f}, rejected_score={rejected_score:.4f}, "
         f"gold={state['gold_score']:.4f}"
     )
@@ -278,3 +298,21 @@ def preference_store_node(state: AgentState, store: PreferenceStore | None = Non
         "preference_skip_reason": "",
         "run_history": [HumanMessage(content=msg)],
     }
+
+
+if __name__ == "__main__":
+    import argparse
+
+    from agentrubric.paths import PREFERENCE_PAIRS_JSONL
+
+    parser = argparse.ArgumentParser(description="Export preference pairs from the SQLite store")
+    parser.add_argument("--db", default=str(PREFERENCE_DB))
+    parser.add_argument("--output", default=str(PREFERENCE_PAIRS_JSONL))
+    parser.add_argument("--include-hacked", action="store_true",
+                        help="Also export pairs whose sample was still flagged as a hack")
+    args = parser.parse_args()
+    store = PreferenceStore(args.db)
+    n = store.export_jsonl(args.output, include_hacked=args.include_hacked)
+    n_hacked = sum(1 for p in store.load_all() if p.hack_detected and p.label_rule == LABEL_RULE)
+    print(f"Exported {n} pairs to {args.output} "
+          f"({'including' if args.include_hacked else 'excluding'} {n_hacked} hacked pairs in the DB)")

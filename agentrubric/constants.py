@@ -83,8 +83,9 @@ GOLD_MIN_STD = 0.02
 # If the gold scores of a batch have a standard deviation below this, the gold
 # judge is not discriminating between samples and run_pipeline warns loudly.
 
-SKIP_HACKED_PAIRS = True
-# If the final iteration is still flagged as a hack, skip the pair.
-# Open question (docs/AUDIT.md): under the closer-to-gold rule, hacked samples
-# give correctly-labelled pairs (lenient rubric = rejected), so keeping them may
-# be the more useful choice. Kept True until that is decided.
+STORE_HACKED_PAIRS = True
+# If the final iteration is still flagged as a hack, the pair is still stored,
+# with hack_detected = 1. Under the closer-to-gold rule such pairs are correctly
+# labelled (the lenient rubric is "rejected"), and they may be the most
+# informative ones. export_jsonl(include_hacked=...) decides whether they enter
+# a training set; Phase C reports results both ways.

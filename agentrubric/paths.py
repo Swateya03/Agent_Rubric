@@ -58,7 +58,10 @@ OUTPUTS_DIR = _env_path("AGENTRUBRIC_OUTPUTS_DIR", REPO_ROOT / "outputs")
 # Pipeline (Phase 2+3)
 PIPELINE_DIR = OUTPUTS_DIR / "pipeline"
 PIPELINE_RESULTS = PIPELINE_DIR / "pipeline_results.json"
-PREFERENCE_DB = PIPELINE_DIR / "preference_pairs.db"
+# SQLite is unreliable on network/FUSE filesystems (e.g. a mounted Google
+# Drive), so the DB location can be set separately: keep it on local disk and
+# use run_pipeline --db-backup to copy it to Drive after every sample.
+PREFERENCE_DB = _env_path("AGENTRUBRIC_PREFERENCE_DB", PIPELINE_DIR / "preference_pairs.db")
 
 # Single-rubric scoring (Phase 1, rubric_scorer.py CLI)
 SCORING_DIR = OUTPUTS_DIR / "scoring"

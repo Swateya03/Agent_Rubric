@@ -10,6 +10,8 @@ closer-to-gold rule every saved pair must choose variant B.
 
 import json
 
+import pytest
+
 from agentrubric.experiments import run_experiment as rx
 from agentrubric.flywheel.preference_store import PreferenceStore
 from agentrubric.paths import SAMPLE_RESPONSES
@@ -65,3 +67,40 @@ def test_pipeline_to_eval(fake_llm, tmp_path, monkeypatch):
     res = rx.run(["heldout"], rx.mock_score_fn, tmp_path / "eval", mock=True, checkpoint=None,
                  n_boot=100, split_paths={"heldout": split_dir / "eval.jsonl"})
     assert res["splits"]["heldout"]["reward_model"]["n"] >= 1
+
+
+def test_pipeline_cli_resume(fake_llm, tmp_path, monkeypatch, capsys):
+    """Kill the run after 2 samples, resume, and check nothing is re-run."""
+    import agentrubric.run_pipeline as rp
+    import agentrubric.config as cfg
+
+    monkeypatch.setattr(cfg, "GROQ_API_KEY", "test-key-not-real")
+    samples = json.loads(SAMPLE_RESPONSES.read_text(encoding="utf-8"))[:4]
+    data = tmp_path / "in.json"
+    data.write_text(json.dumps(samples), encoding="utf-8")
+    out = tmp_path / "results.json"
+    monkeypatch.setattr(rp, "PIPELINE_DIR", tmp_path)
+
+    seen = []
+    real = rp._process_single_sample
+
+    def flaky(sample, *a, **k):
+        seen.append(sample["id"])
+        if sample["id"] == samples[2]["id"] and len(seen) == 3:
+            raise KeyboardInterrupt  # simulated disconnect mid-run
+        return real(sample, *a, **k)
+
+    monkeypatch.setattr(rp, "_process_single_sample", flaky)
+    argv = ["run_pipeline", "--data", str(data), "--output", str(out), "--sleep", "0", "--quiet"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(KeyboardInterrupt):
+        rp.main()
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert [r["sample_id"] for r in saved] == [s["id"] for s in samples[:2]]
+
+    seen.clear()
+    monkeypatch.setattr("sys.argv", argv + ["--resume"])
+    rp.main()
+    assert seen == [s["id"] for s in samples[2:]]
+    final = json.loads(out.read_text(encoding="utf-8"))
+    assert [r["sample_id"] for r in final] == [s["id"] for s in samples]

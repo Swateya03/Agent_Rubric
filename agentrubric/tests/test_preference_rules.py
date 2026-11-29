@@ -79,8 +79,28 @@ def test_node_saves_closer_to_gold_pair(tmp_path):
     assert pair.chosen_score == 0.4 and pair.gold_score == 0.35
 
 
+def test_hacked_pair_is_stored_with_flag_and_excluded_by_default(tmp_path):
+    store = PreferenceStore(tmp_path / "p.db")
+    out = preference_store_node(_state(hack_detected=True), store=store)
+    assert out["preference_pair_saved"] is True
+    [pair] = store.load_all()
+    assert pair.hack_detected is True
+    assert store.export_jsonl(tmp_path / "a.jsonl") == 0
+    assert store.export_jsonl(tmp_path / "b.jsonl", include_hacked=True) == 1
+    assert json.loads((tmp_path / "b.jsonl").read_text())["hack_detected"] is True
+
+
+def test_hacked_pair_skipped_when_disabled(tmp_path, monkeypatch):
+    import agentrubric.flywheel.preference_store as ps
+
+    monkeypatch.setattr(ps, "STORE_HACKED_PAIRS", False)
+    store = PreferenceStore(tmp_path / "p.db")
+    out = preference_store_node(_state(hack_detected=True), store=store)
+    assert out["preference_pair_saved"] is False
+    assert out["preference_skip_reason"].startswith("final iteration still flagged")
+
+
 @pytest.mark.parametrize("override,reason_start", [
-    ({"hack_detected": True}, "final iteration still flagged"),
     ({"scoring_error": "variant_b: RuntimeError: rate limit"}, "scoring error"),
     ({"gold_error": "parse_error"}, "gold judge error"),
     ({"gold_score": None}, "no gold score"),
