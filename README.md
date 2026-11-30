@@ -10,7 +10,8 @@
 
 ![LoRA](https://img.shields.io/badge/LoRA%20fp32-Qwen2--1.5B-bc8cff?style=for-the-badge)
 ![Eval](https://img.shields.io/badge/Eval-pairwise%20accuracy%20%2B%2095%25%20CI-d29922?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-no%20API%20key%20needed-39d3f0?style=for-the-badge)
+![Pipeline](https://img.shields.io/badge/Pipeline-Groq%20API%20key%20required-f0883e?style=for-the-badge)
+![Tests](https://img.shields.io/badge/155%20unit%20tests-run%20offline-39d3f0?style=for-the-badge)
 
 <br>
 
@@ -59,8 +60,8 @@ A LangGraph multi-agent system that designs, scores and iterates on reward rubri
 ```bash
 pip install -r requirements.txt
 cp .env.example .env        # add GROQ_API_KEY (free at console.groq.com)
-make test                   # all tests run without an API key or network
-make run                    # 3-sample pipeline run
+make test                   # unit tests use a fake LLM: no key or network needed
+make run                    # 3-sample pipeline run (needs GROQ_API_KEY)
 ```
 
 | What you want | Command |
