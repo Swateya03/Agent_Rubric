@@ -194,6 +194,8 @@ Each result comes with a paired CI for *model − strongest trivial rule*.
 5. **Phase D probes** on the same fold models (no Groq calls).
 6. A zip of the results.
 
+The Groq part is finished: the 99 pairs are committed in [`docs/phase_c_run/`](docs/phase_c_run). If Colab has no free GPU left, [`notebooks/phase_c_kaggle.ipynb`](notebooks/phase_c_kaggle.ipynb) runs steps 4–6 on Kaggle's free T4 without a Groq key or Google Drive.
+
 ### 🧪 Phase D — does the reward model reward hacks? *(code ready, results pending)*
 
 [`experiments/probes.py`](agentrubric/experiments/probes.py) scores each held-out pair with the fold model that did **not** train on it. It applies edits that add nothing task-specific and measures the change in reward, both raw and in units of the model's typical chosen-vs-rejected gap:
