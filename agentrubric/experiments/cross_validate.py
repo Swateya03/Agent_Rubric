@@ -320,7 +320,15 @@ def main(argv=None) -> int:
     p.add_argument("--no-benchmark", action="store_true")
     p.add_argument("--quick-test", action="store_true", help="10 training steps per fold (plumbing only)")
     p.add_argument("--n-bootstrap", type=int, default=2000)
+    p.add_argument("--allow-cpu", action="store_true", help="Train on CPU anyway (very slow)")
     args = p.parse_args(argv)
+
+    if not args.quick_test and not args.allow_cpu:
+        import torch
+
+        if not torch.cuda.is_available():
+            raise SystemExit("No GPU found. In Colab: Runtime -> Change runtime type -> T4 GPU, then "
+                             "Run all again (progress is kept). Use --allow-cpu to train on CPU anyway.")
 
     configure_log_level()
     out_dir = ensure_dir(CV_DIR / args.name)
