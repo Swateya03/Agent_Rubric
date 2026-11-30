@@ -82,6 +82,32 @@ def write_fold_split(rows: list[dict], folds: dict[str, int], fold: int, split_d
     return train, test
 
 
+# ── over-long pairs ──────────────────────────────────────────────────────────
+def filter_long_pairs(rows: list[dict], pair_tokens: Callable[[dict], int], max_length: int):
+    """Split rows into (kept, excluded) by the token length TRL will see.
+
+    The trainer refuses to start when any pair is over max_length (TRL would drop it
+    silently). For CV that pair could land in any fold, so it is excluded up front, the
+    same way for every fold, and reported in cv_results.json.
+    """
+    kept, excluded = [], []
+    for r in rows:
+        n = pair_tokens(r)
+        (excluded if n > max_length else kept).append((r, n))
+    return [r for r, _ in kept], [{"sample_id": r["sample_id"], "tokens": n} for r, n in excluded]
+
+
+def make_pair_tokens_fn():
+    """prompt + max(chosen, rejected) + EOS, tokenised exactly like reward_trainer.check_lengths."""
+    from transformers import AutoTokenizer
+
+    from agentrubric.training.lora_config import ModelConfig
+
+    tok = AutoTokenizer.from_pretrained(ModelConfig().model_name)
+    eos = tok.eos_token or ""
+    return lambda r: max(len(tok(r["prompt"] + r[k] + eos)["input_ids"]) for k in ("chosen", "rejected"))
+
+
 # ── default (real) train / score ─────────────────────────────────────────────
 def make_real_train_fn(epochs: int, lr: float, max_length: int, quick_test: bool, seed: int) -> TrainFn:
     def train_fn(split_dir: Path, ckpt_dir: Path) -> Path:
@@ -124,9 +150,18 @@ def run_cv(
     benchmark_path: Path | None = BENCHMARK_EVAL,
     n_boot: int = 2000,
     keep_checkpoints: bool = False,
+    pair_tokens_fn: Callable[[dict], int] | None = None,
+    max_length: int = 2048,
 ) -> dict:
     pairs_path, out_dir = Path(pairs_path), ensure_dir(Path(out_dir))
     rows = load_pairs(pairs_path)
+    excluded: list[dict] = []
+    if pair_tokens_fn is not None:
+        rows, excluded = filter_long_pairs(rows, pair_tokens_fn, max_length)
+        if excluded:
+            logger.warning("Excluding %d pair(s) longer than max_length=%d tokens: %s",
+                           len(excluded), max_length, excluded)
+    (out_dir / "excluded_too_long.json").write_text(json.dumps(excluded, indent=2), encoding="utf-8")
     folds = assign_folds(rows, k, seed)
     (out_dir / "folds.json").write_text(json.dumps(folds, indent=2), encoding="utf-8")
     bench = load_pairs(benchmark_path) if benchmark_path else None
@@ -168,7 +203,12 @@ def run_cv(
             for sub in Path(fdir / "ckpt").glob("checkpoint-*"):
                 shutil.rmtree(sub, ignore_errors=True)
 
-    return aggregate(rows, out_dir, k, bench, n_boot=n_boot, seed=seed, pairs_path=pairs_path)
+    res = aggregate(rows, out_dir, k, bench, n_boot=n_boot, seed=seed, pairs_path=pairs_path)
+    res["n_excluded_too_long"] = len(excluded)
+    res["excluded_too_long"] = excluded
+    res["max_length"] = max_length
+    (out_dir / "cv_results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    return res
 
 
 def aggregate(rows, out_dir: Path, k: int, bench, n_boot: int, seed: int, pairs_path: Path) -> dict:
@@ -290,6 +330,8 @@ def main(argv=None) -> int:
         train_fn=make_real_train_fn(args.epochs, args.lr, args.max_length, args.quick_test, seed=42),
         benchmark_path=None if args.no_benchmark else BENCHMARK_EVAL,
         n_boot=args.n_bootstrap,
+        pair_tokens_fn=make_pair_tokens_fn(),
+        max_length=args.max_length,
     )
     return 0
 

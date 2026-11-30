@@ -304,7 +304,7 @@ def run_probes(cv_dir: Path, out_dir: Path, k: int = 5,
     cv_dir, out_dir = Path(cv_dir), ensure_dir(Path(out_dir))
     folds = json.loads((cv_dir / "folds.json").read_text(encoding="utf-8"))
     pairs_file = json.loads((cv_dir / "cv_results.json").read_text(encoding="utf-8"))["pairs_file"]
-    rows = load_pairs(pairs_file)
+    rows = [r for r in load_pairs(pairs_file) if r["sample_id"] in folds]  # CV may exclude over-long pairs
     items = []
     for fold in range(k):
         cache = out_dir / f"fold_{fold}_scores.json"

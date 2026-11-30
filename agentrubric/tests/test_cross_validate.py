@@ -102,3 +102,18 @@ def test_cv_benchmark_per_fold(tmp_path):
                     score_fn_factory=oracle_factory, benchmark_path=bench, n_boot=50)
     assert res["benchmark"]["per_fold_accuracy"] == [1.0, 1.0]
     assert res["benchmark"]["n"] == 8
+
+
+def test_over_long_pairs_are_excluded_before_folding(tmp_path):
+    pairs = tmp_path / "pairs.jsonl"
+    _pairs(pairs)
+    long_ids = {"s003", "s017"}
+    res = cv.run_cv(pairs, tmp_path / "cv", k=5, train_fn=fake_train, score_fn_factory=oracle_factory,
+                    benchmark_path=None, n_boot=50, max_length=100,
+                    pair_tokens_fn=lambda r: 500 if r["sample_id"] in long_ids else 50)
+    assert res["n_pairs"] == 23 and res["n_excluded_too_long"] == 2
+    assert {e["sample_id"] for e in res["excluded_too_long"]} == long_ids
+    folds = json.loads((tmp_path / "cv" / "folds.json").read_text())
+    assert not long_ids & set(folds)
+    saved = json.loads((tmp_path / "cv" / "cv_results.json").read_text())
+    assert saved["n_excluded_too_long"] == 2
