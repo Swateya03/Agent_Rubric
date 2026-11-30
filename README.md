@@ -12,6 +12,14 @@
 ![Eval](https://img.shields.io/badge/Eval-pairwise%20accuracy%20%2B%2095%25%20CI-d29922?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/tests-no%20API%20key%20needed-39d3f0?style=for-the-badge)
 
+<br>
+
+<a href="assets/agentrubric_intro.mp4">
+  <img src="assets/agentrubric_teaser.gif" width="720" alt="Animated intro: a hack alarm fires on a lenient rubric, and the rubric closer to the gold judge is stamped CHOSEN">
+</a>
+
+<sub>▶ <a href="assets/agentrubric_intro.mp4"><b>Watch the 72-second intro</b></a> (with sound). It follows one real sample, <code>codefeedback_0004</code>, from the Phase C run; every score on screen comes from that run's log.</sub>
+
 </div>
 
 ---
@@ -20,7 +28,7 @@ A LangGraph multi-agent system that designs, scores and iterates on reward rubri
 
 **Pipeline:** transcript filtering → gold judging → rubric design (BM25 retrieval) → dual-variant scoring → critique → hack detection (with retry loop) → preference storage → LoRA reward-model training → pairwise-accuracy evaluation.
 
-> **📌 Status.** An audit of the first end-to-end run found that it does not support any claim about reward-model quality: training silently used 3 of 31 pairs, and the gold judge gave every sample the same score. Those results are withdrawn. The bugs are fixed on this branch; see **[docs/AUDIT.md](docs/AUDIT.md)**. **Results pending** a fresh run with the fixed code.
+> **📌 Status.** An audit of the first end-to-end run found that it does not support any claim about reward-model quality: training silently used 3 of 31 pairs, and the gold judge gave every sample the same score. Those results are withdrawn. The bugs are fixed (see **[docs/AUDIT.md](docs/AUDIT.md)**), and a fresh 120-sample run is in progress. **Results pending.**
 
 ---
 
@@ -30,7 +38,7 @@ A LangGraph multi-agent system that designs, scores and iterates on reward rubri
 |---|---|---|---|
 | [What this demonstrates](#-01--what-this-project-demonstrates) | [Multi-agent graph](#-03--multi-agent-orchestration) | [Preference labels](#-05--how-preference-pairs-are-labelled) | [Project structure](#-08--project-structure) |
 | [Quick start & commands](#-02--quick-start--commands) | [Components](#-04--project-components) | [Reward model training](#-06--reward-model-training) | [Audit](#-09--audit-of-the-first-run) |
-| | | [Evaluation & results](#-07--evaluation-and-results) | [Limitations](#-10--limitations-and-future-work) · [References](#-11--references) |
+| [AgentRubric at scale *(concept)*](#-agentrubric-at-scale-concept) | | [Evaluation & results](#-07--evaluation-and-results) | [Limitations](#-10--limitations-and-future-work) · [References](#-11--references) |
 
 ---
 
@@ -204,6 +212,7 @@ outputs/                 # generated, git-ignored (or $AGENTRUBRIC_OUTPUTS_DIR)
 └── evaluation/          # eval_results.json, pairs_*.csv, report.html, evaluation.log
 
 notebooks/phase_c_colab.ipynb   # end-to-end Colab run (pipeline → CV → zip)
+assets/                  # intro video, GIF teaser, concept diagram
 docs/
 ├── AUDIT.md             # what was wrong with the first run and what changed
 └── legacy_run/          # small text evidence from the first run
@@ -227,6 +236,32 @@ scripts/
 | "Chosen" = higher-scoring rubric | Rewards lenient rubrics | Closer-to-gold rule, ties skipped |
 | Errors stored as 0.0 / 0.5 | A rate-limit error became a training label | Explicit error states, excluded downstream |
 | Evaluation on constant scores | "33.5% MAE improvement" was an artifact | Pairwise accuracy with CIs and baselines |
+
+---
+
+## 🔭 AgentRubric at scale *(concept)*
+
+> **Concept, not a result.** Today AgentRubric runs offline on a fixed dataset. This section sketches how the same parts would work as an audit layer inside reward-model or RL training.
+
+<p align="center">
+  <img src="assets/agentrubric_at_scale.png" width="900" alt="Concept diagram: a policy is trained with a rubric reward; AgentRubric samples answers, spot-checks them with a gold judge, monitors the hack rate, redesigns drifting rubrics, and trains a reward model on closer-to-gold pairs">
+</p>
+
+**The idea.** A rubric-graded reward is cheap but can be gamed. AgentRubric would watch it during training instead of trusting it:
+
+| Part | What it would do | Built today? |
+|---|---|---|
+| 🥇 **Gold spot-checks** | Score 1 in N training answers with a stronger, rubric-free judge | ✅ gold judge node (offline) |
+| 🚨 **Hack-rate monitor** | Track proxy − gold divergence over training steps; alert when it crosses a threshold | ✅ per-sample divergence; ⬜ live dashboard |
+| ✏️ **Rubric redesign** | Rewrite rubrics that drift from gold, then swap them into the reward | ✅ designer + retry loop (offline) |
+| 🧠 **Reward model** | Learn from closer-to-gold preference pairs, then replace or cross-check the rubric reward | ✅ LoRA reward model + CV evaluation; ⬜ used inside RL |
+
+**What the current run already hints at.** On the first 40 judged samples of the Phase C run, the rubric scorer gave scores **+0.12 above the gold judge on average**. The gap is not uniform:
+
+- on code the gold judge rated poor (≤ 0.3, n = 11), the rubric scorer was **+0.42** more generous;
+- on code rated good (≥ 0.8, n = 19), it was −0.06.
+
+12 of the 40 samples stayed flagged as hacks after 3 rubric redesigns, and 9 of those 12 were poor code. A rubric reward used during training would reward exactly the answers it should penalise. These are early, partial numbers from a run still in progress; the full results will replace them.
 
 ---
 
