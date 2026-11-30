@@ -28,9 +28,9 @@ import json
 import random
 import shutil
 import sys
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 
@@ -43,7 +43,12 @@ from agentrubric.experiments.run_experiment import (
     summarize,
 )
 from agentrubric.logger import add_file_handler, configure_log_level, get_logger
-from agentrubric.paths import BENCHMARK_EVAL, OUTPUTS_DIR, PREFERENCE_PAIRS_JSONL, ensure_dir
+from agentrubric.paths import (
+    BENCHMARK_EVAL,
+    OUTPUTS_DIR,
+    PREFERENCE_PAIRS_JSONL,
+    ensure_dir,
+)
 
 logger = get_logger(__name__)
 
@@ -174,7 +179,16 @@ def aggregate(rows, out_dir: Path, k: int, bench, n_boot: int, seed: int, pairs_
     test_rows = [by_id[h["sample_id"]] for h in scored]
     model = pair_outcomes([h["reward_chosen"] for h in scored], [h["reward_rejected"] for h in scored])
     longer = length_outcomes(test_rows)
+    shorter = 1.0 - longer  # ties (0.5) stay 0.5
+    from agentrubric.experiments.probes import _norm, library_rubrics
+
+    lib = library_rubrics()
+    library = np.array([1.0 if _norm(r["chosen"]) in lib else 0.0 if _norm(r["rejected"]) in lib else 0.5
+                        for r in test_rows])
+    trivial = {"prefer_longer": longer, "prefer_shorter": shorter, "prefer_library_rubric": library}
+    strongest_name = max(trivial, key=lambda k: trivial[k].mean())
     diff = model - longer
+    diff_strong = model - trivial[strongest_name]
     per_fold = []
     for fr in fold_results:
         o = pair_outcomes([h["reward_chosen"] for h in fr["held_out"]], [h["reward_rejected"] for h in fr["held_out"]])
@@ -195,6 +209,13 @@ def aggregate(rows, out_dir: Path, k: int, bench, n_boot: int, seed: int, pairs_
             "prefer_longer_baseline": summarize(longer, n_boot, seed),
             "model_minus_prefer_longer": {"mean": float(diff.mean()),
                                           "ci95": list(bootstrap_ci(diff, n_boot=n_boot, seed=seed))},
+            # Every pair is (hand-written library rubric, refined rubric). Short, plain library rubrics
+            # are a shortcut an RM can learn, so compare against the strongest trivial rule too.
+            "prefer_shorter_baseline": summarize(shorter, n_boot, seed),
+            "prefer_library_rubric_baseline": summarize(library, n_boot, seed),
+            "strongest_trivial_baseline": strongest_name,
+            "model_minus_strongest_trivial": {"mean": float(diff_strong.mean()),
+                                              "ci95": list(bootstrap_ci(diff_strong, n_boot=n_boot, seed=seed))},
             "chosen_is_longer_rate": float(np.mean([len(r["chosen"]) > len(r["rejected"]) for r in test_rows])),
             "per_fold": per_fold,
             "ci_note": "bootstrap over pairs; excludes variance from training K models",
@@ -232,6 +253,12 @@ def print_cv_report(res: dict) -> None:
     print(f"  prefer-longer  : {_fmt(h['prefer_longer_baseline'])}")
     d = h["model_minus_prefer_longer"]
     print(f"  model - longer : {d['mean']:+.3f} [95% CI {d['ci95'][0]:+.3f}, {d['ci95'][1]:+.3f}]")
+    if "prefer_shorter_baseline" in h:
+        print(f"  prefer-shorter : {_fmt(h['prefer_shorter_baseline'])}")
+        print(f"  prefer-library : {_fmt(h['prefer_library_rubric_baseline'])}")
+        d = h["model_minus_strongest_trivial"]
+        print(f"  model - {h['strongest_trivial_baseline']}: {d['mean']:+.3f} "
+              f"[95% CI {d['ci95'][0]:+.3f}, {d['ci95'][1]:+.3f}]")
     print("  per fold       : " + ", ".join(f"{p['accuracy']:.2f} (n={p['n_test']})" for p in h["per_fold"]))
     if "benchmark" in res:
         b = res["benchmark"]

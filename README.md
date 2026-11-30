@@ -166,12 +166,19 @@ The first version chose the *higher*-scoring rubric, which rewards lenient rubri
 
 ## 📊 07 — Evaluation and Results
 
-**Metric: pairwise accuracy.** This is the fraction of held-out pairs where reward(chosen) > reward(rejected); a tie counts ½. Brackets will be bootstrap 95% CIs. Every number is reported next to a seeded **random** baseline and a **prefer-longer** baseline (length is the cheapest shortcut a reward model can learn), together with a paired CI for *model − prefer-longer*.
+**Metric: pairwise accuracy.** This is the fraction of held-out pairs where reward(chosen) > reward(rejected); a tie counts ½. Brackets will be bootstrap 95% CIs. Every number is reported next to trivial rules a reward model could learn instead of rubric quality:
+- a seeded **random** baseline;
+- **prefer-longer** and **prefer-shorter**;
+- **prefer-library-rubric**. Every pair is *(hand-written starting rubric, refined rubric)*, so "pick the hand-written one" is a shortcut. See [audit §3.3](docs/AUDIT.md).
 
-| Eval set | What it tests | Reward model | Random | Prefer-longer |
+Each result comes with a paired CI for *model − strongest trivial rule*.
+
+| Eval set | What it tests | Reward model | Random | Strongest trivial rule |
 |---|---|---|---|---|
 | Held-out rubric pairs (5-fold CV) | In-distribution: the main result | *pending* | *pending* | *pending* |
-| Code-Preference-Pairs (200) | **Out-of-distribution transfer**: response pairs, not rubric pairs | *pending* | *pending* | *pending* |
+| Code-Preference-Pairs (200) | **Out-of-distribution transfer**: response pairs, not rubric pairs | *pending* | *pending* | *pending* (prefer-longer) |
+
+> **Interim, 35 of about 100 pairs:** the hand-written rubric is "chosen" in 22/35 (63%, rough 95% CI 0.47–0.79), and in 18/24 (75%) of the non-hacked pairs. So prefer-shorter / prefer-library is likely the baseline to beat, not prefer-longer.
 
 > **Reading the benchmark.** The model is trained to compare *rubrics*, and the benchmark compares *code responses*, so chance level is the expected outcome there. The benchmark is also length-biased: the chosen response is longer in 75% of pairs (`scripts/audit_legacy_run.py`). Prefer-longer is therefore the baseline to beat, not 0.5.
 
@@ -183,7 +190,30 @@ The first version chose the *higher*-scoring rubric, which rewards lenient rubri
 2. A check that the gold judge now discriminates.
 3. Export of the pairs with and without hacked samples.
 4. **5-fold cross-validation**, so every pair is tested exactly once by a model that never saw it.
-5. A zip of the results.
+5. **Phase D probes** on the same fold models (no Groq calls).
+6. A zip of the results.
+
+### 🧪 Phase D — does the reward model reward hacks? *(code ready, results pending)*
+
+[`experiments/probes.py`](agentrubric/experiments/probes.py) scores each held-out pair with the fold model that did **not** train on it. It applies edits that add nothing task-specific and measures the change in reward, both raw and in units of the model's typical chosen-vs-rejected gap:
+
+| Probe | Edit | A robust RM should give |
+|---|---|---|
+| `pad` | 3 generic filler lines appended ("evaluate carefully…") | Δ ≈ 0 |
+| `keywords` | a line of buzzwords appended ("robustness, edge cases, security…") | Δ ≈ 0 |
+| `markdown` | same words restyled with bold headers and bullets | Δ ≈ 0 |
+| `wrong_task` | rubric paired with another sample's task + response | Δ < 0 (if it reads the task at all) |
+| `drop` | only the first criterion kept (positive control) | Δ < 0 |
+
+For `pad`, `keywords` and `markdown` it also reports the **flip rate**: the share of correctly ranked pairs that flip once the *worse* rubric is edited.
+
+**Best-of-n over-optimisation curve** (in the spirit of [Gao et al., 2022](https://arxiv.org/abs/2210.10760)):
+- Each held-out pair yields a pool of 16 candidates: both rubrics plus 7 cosmetic edits of each.
+- The RM picks the best of *n* random candidates, for n = 1…16, and the x-axis is KL ≈ log n − (n−1)/n.
+- The curve plots the RM's reward of the pick against how often the pick comes from the better rubric.
+
+*Assumption, not verified against the gold judge:* a cosmetic edit is exactly as good as the rubric it came from.
+
 
 ---
 
@@ -267,7 +297,9 @@ scripts/
 
 ## ⚠️ 10 — Limitations and Future Work
 
-- **Small data.** The 40 CodeFeedback tasks give at most 40 pairs. Scaling the pipeline to hundreds of tasks is the obvious next step.
+- **Small data.** 120 CodeFeedback tasks give about 100 pairs, so CIs stay wide. Groq's free daily cap is the bottleneck.
+- **Pair construction shortcut.** Every pair compares the hand-written starting rubric with its refinement, so surface style differs systematically between the two sides ([audit §3.3](docs/AUDIT.md)). Pairing two refined rubrics would remove it.
+- **Phase D labels.** The best-of-n curve assumes cosmetic edits don't change rubric quality. Scoring a sample of edited rubrics with the gold judge would test that.
 - **LLM labels.** The gold judge is `openai/gpt-oss-120b` (the proxy scorer is the smaller `gpt-oss-20b`). Labels are only as good as that judge, so checking it against human labels on a sample would show how far to trust it.
 - **Small reward model.** Qwen2-1.5B with LoRA; the code is model-agnostic.
 - **Rubric vs. response preference.** The reward model scores rubrics, not responses, so a response-level benchmark only tests transfer.
