@@ -51,6 +51,11 @@ def test_cv_every_pair_tested_once_and_no_leakage(tmp_path):
     held = res["held_out"]
     assert held["reward_model"]["n"] == 25 and held["reward_model"]["accuracy"] == 1.0
     assert held["prefer_longer_baseline"]["accuracy"] == 0.0
+    # chosen is always shorter here, so "prefer shorter" is the strongest trivial rule
+    assert held["prefer_shorter_baseline"]["accuracy"] == 1.0
+    assert held["strongest_trivial_baseline"] == "prefer_shorter"
+    assert held["model_minus_strongest_trivial"]["mean"] == 0.0
+    assert held["prefer_library_rubric_baseline"]["accuracy"] == 0.5   # neither rubric is a library one
     assert res["n_hacked_pairs"] == 5
     tested = []
     for f in range(5):
