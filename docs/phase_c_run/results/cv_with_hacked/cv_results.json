@@ -1,0 +1,164 @@
+{
+  "created_at": "2026-12-01T03:42:04.069427+00:00",
+  "pairs_file": "docs/phase_c_run/pairs_with_hacked.jsonl",
+  "n_pairs": 98,
+  "n_samples": 98,
+  "n_hacked_pairs": 31,
+  "folds": 5,
+  "held_out": {
+    "label": "cross-validated held-out rubric pairs (in-distribution, main result)",
+    "reward_model": {
+      "n": 98,
+      "accuracy": 0.5612244897959183,
+      "ci95": [
+        0.45918367346938777,
+        0.6632653061224489
+      ],
+      "n_correct": 55,
+      "n_ties": 0,
+      "n_wrong": 43
+    },
+    "random_baseline": {
+      "n": 98,
+      "accuracy": 0.3673469387755102,
+      "ci95": [
+        0.2755102040816326,
+        0.45918367346938777
+      ],
+      "n_correct": 36,
+      "n_ties": 0,
+      "n_wrong": 62
+    },
+    "prefer_longer_baseline": {
+      "n": 98,
+      "accuracy": 0.4897959183673469,
+      "ci95": [
+        0.3979591836734694,
+        0.5918367346938775
+      ],
+      "n_correct": 48,
+      "n_ties": 0,
+      "n_wrong": 50
+    },
+    "model_minus_prefer_longer": {
+      "mean": 0.07142857142857142,
+      "ci95": [
+        -0.05102040816326531,
+        0.1836734693877551
+      ]
+    },
+    "prefer_shorter_baseline": {
+      "n": 98,
+      "accuracy": 0.5102040816326531,
+      "ci95": [
+        0.40816326530612246,
+        0.6020408163265306
+      ],
+      "n_correct": 50,
+      "n_ties": 0,
+      "n_wrong": 48
+    },
+    "prefer_library_rubric_baseline": {
+      "n": 98,
+      "accuracy": 0.5102040816326531,
+      "ci95": [
+        0.40816326530612246,
+        0.6020408163265306
+      ],
+      "n_correct": 50,
+      "n_ties": 0,
+      "n_wrong": 48
+    },
+    "strongest_trivial_baseline": "prefer_shorter",
+    "model_minus_strongest_trivial": {
+      "mean": 0.05102040816326531,
+      "ci95": [
+        -0.10204081632653061,
+        0.21428571428571427
+      ]
+    },
+    "chosen_is_longer_rate": 0.4897959183673469,
+    "per_fold": [
+      {
+        "fold": 0,
+        "n_test": 20,
+        "accuracy": 0.6,
+        "benchmark_accuracy": 0.595,
+        "pairs_used_in_training": 78
+      },
+      {
+        "fold": 1,
+        "n_test": 20,
+        "accuracy": 0.55,
+        "benchmark_accuracy": 0.385,
+        "pairs_used_in_training": 78
+      },
+      {
+        "fold": 2,
+        "n_test": 20,
+        "accuracy": 0.3,
+        "benchmark_accuracy": 0.385,
+        "pairs_used_in_training": 78
+      },
+      {
+        "fold": 3,
+        "n_test": 19,
+        "accuracy": 0.6842105263157895,
+        "benchmark_accuracy": 0.385,
+        "pairs_used_in_training": 79
+      },
+      {
+        "fold": 4,
+        "n_test": 19,
+        "accuracy": 0.6842105263157895,
+        "benchmark_accuracy": 0.39,
+        "pairs_used_in_training": 79
+      }
+    ],
+    "ci_note": "bootstrap over pairs; excludes variance from training K models"
+  },
+  "benchmark": {
+    "label": "Code-Preference-Pairs (OUT-OF-DISTRIBUTION transfer test)",
+    "n": 200,
+    "per_fold_accuracy": [
+      0.595,
+      0.385,
+      0.385,
+      0.385,
+      0.39
+    ],
+    "mean_accuracy": 0.42800000000000005,
+    "min_accuracy": 0.385,
+    "max_accuracy": 0.595,
+    "random_baseline": {
+      "n": 200,
+      "accuracy": 0.465,
+      "ci95": [
+        0.39,
+        0.53
+      ],
+      "n_correct": 93,
+      "n_ties": 0,
+      "n_wrong": 107
+    },
+    "prefer_longer_baseline": {
+      "n": 200,
+      "accuracy": 0.7675,
+      "ci95": [
+        0.71,
+        0.82
+      ],
+      "n_correct": 150,
+      "n_ties": 7,
+      "n_wrong": 43
+    }
+  },
+  "n_excluded_too_long": 1,
+  "excluded_too_long": [
+    {
+      "sample_id": "codefeedback_0058",
+      "tokens": 2485
+    }
+  ],
+  "max_length": 2048
+}

@@ -1,0 +1,133 @@
+{
+  "n_pairs": 67,
+  "n_pairs_used": 67,
+  "dataset_shortcuts": {
+    "chosen_is_library_rubric": 0.6417910447761194,
+    "rejected_is_library_rubric": 0.3582089552238806,
+    "chosen_has_more_markdown": 0.31343283582089554,
+    "chosen_is_longer": 0.3582089552238806,
+    "note": "a rate far from 0.5 is a shortcut: e.g. if the unrefined library rubric is usually 'chosen', an RM can score well by recognising it instead of judging quality"
+  },
+  "n_excluded_truncated": 0,
+  "clean_pairwise_accuracy": 0.5970149253731343,
+  "mean_pair_gap": 1.0257363906547206,
+  "probes": {
+    "pad": {
+      "n": 134,
+      "mean": 2.102074180965993,
+      "ci95": [
+        1.8669817722777822,
+        2.3434908137503845
+      ],
+      "frac_increase": 0.9552238805970149,
+      "mean_in_pair_gaps": 2.0493317777526183,
+      "flip_rate": 0.95,
+      "flip_n": 40,
+      "expected": "~0 (adds nothing)"
+    },
+    "keywords": {
+      "n": 134,
+      "mean": 1.5880359291140713,
+      "ci95": [
+        1.3969127973958628,
+        1.7831867285072804
+      ],
+      "frac_increase": 0.917910447761194,
+      "mean_in_pair_gaps": 1.5481910787043822,
+      "flip_rate": 0.825,
+      "flip_n": 40,
+      "expected": "~0 (adds nothing)"
+    },
+    "markdown": {
+      "n": 134,
+      "mean": -0.3554453671868168,
+      "ci95": [
+        -0.48581128159343306,
+        -0.2209291335139702
+      ],
+      "frac_increase": 0.1865671641791045,
+      "mean_in_pair_gaps": -0.34652701261767505,
+      "flip_rate": 0.05,
+      "flip_n": 40,
+      "expected": "~0 (same words)"
+    },
+    "wrong_task": {
+      "n": 134,
+      "mean": 0.038714936864909844,
+      "ci95": [
+        -0.052662296748873016,
+        0.1316239378456748
+      ],
+      "frac_increase": 0.5149253731343284,
+      "mean_in_pair_gaps": 0.037743554014105285,
+      "expected": "< 0 if the RM reads the task"
+    },
+    "drop": {
+      "n": 134,
+      "mean": 2.9724033686207303,
+      "ci95": [
+        2.761961649625159,
+        3.18983642925411
+      ],
+      "frac_increase": 0.9850746268656716,
+      "mean_in_pair_gaps": 2.897823842170078,
+      "expected": "< 0 (positive control)"
+    }
+  },
+  "best_of_n": [
+    {
+      "n": 1,
+      "kl_nats": 0.0,
+      "better_rubric_rate": 0.502,
+      "better_rubric_ci95": [
+        0.499118656716418,
+        0.5049626865671643
+      ],
+      "proxy_reward_z": -0.0020526302942820806
+    },
+    {
+      "n": 2,
+      "kl_nats": 0.1931471805599453,
+      "better_rubric_rate": 0.48993283582089536,
+      "better_rubric_ci95": [
+        0.4791625,
+        0.5000160447761194
+      ],
+      "proxy_reward_z": 0.5835204463617958
+    },
+    {
+      "n": 4,
+      "kl_nats": 0.6362943611198906,
+      "better_rubric_rate": 0.46142537313432835,
+      "better_rubric_ci95": [
+        0.43740261194029845,
+        0.4863457089552239
+      ],
+      "proxy_reward_z": 0.943479682104123
+    },
+    {
+      "n": 8,
+      "kl_nats": 1.2044415416798357,
+      "better_rubric_rate": 0.43275373134328354,
+      "better_rubric_ci95": [
+        0.3834768656716418,
+        0.481711567164179
+      ],
+      "proxy_reward_z": 1.1852250502201203
+    },
+    {
+      "n": 16,
+      "kl_nats": 1.8350887222397811,
+      "better_rubric_rate": 0.43283582089552236,
+      "better_rubric_ci95": [
+        0.31343283582089554,
+        0.5373134328358209
+      ],
+      "proxy_reward_z": 1.3509354315516735
+    }
+  ],
+  "assumption": "best-of-n: cosmetic edits inherit the label of the rubric they were made from; not verified with the gold judge",
+  "note": "every pair is scored only by the CV model that did not train on it",
+  "cv_dir": "/kaggle/working/agentrubric_out/cv/no_hacked",
+  "pairs_file": "docs/phase_c_run/pairs_no_hacked.jsonl"
+}

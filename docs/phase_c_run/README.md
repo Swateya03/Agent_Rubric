@@ -14,3 +14,15 @@ anywhere (for example on Kaggle) without Groq calls.
 
 Each pair is *(hand-written library rubric, refined rubric)* for one task + response.
 See [AUDIT §3.3](../AUDIT.md) for why that matters.
+
+## Training and Phase D outputs (`results/`)
+
+These come from the Kaggle run of `notebooks/phase_c_kaggle.ipynb` on 2026-12-01, at the code commit in
+`results/code_commit.txt`, on one Tesla T4, in about 4 h 40 min. Model weights are not included.
+
+| Path | Contents |
+|---|---|
+| `results/cv_no_hacked/`, `results/cv_with_hacked/` | `cv_results.json` (summary and baselines), `folds.json`, per-fold results including every held-out pair's rewards, and the excluded over-long pair |
+| `results/phase_d/` | `probe_results.json`, `items.csv`, and per-fold scores for all probe and best-of-n candidates |
+
+`python scripts/analyse_phase_c.py` reproduces every number in README §07 from these files.

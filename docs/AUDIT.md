@@ -296,7 +296,7 @@ failing at scoring.
 daily-limit error on any model. The stop message shows the model, its usage
 and Groq's retry time. The limit is a rolling window, not a midnight reset.
 
-### 3.3 A shortcut in the pair data (found 2026-11-30, interim)
+### 3.3 A shortcut in the pair data, and the reward model learned it
 
 Every preference pair is *(hand-written library rubric, one refined rubric)*,
 because the designer starts from a BM25-retrieved rubric in
@@ -304,22 +304,24 @@ because the designer starts from a BM25-retrieved rubric in
 sides look different on the surface: library rubrics are short and plain, and
 refined ones are longer and heavy on markdown.
 
-On the 35 pairs from the first 46 samples (11 of them hacked), the library
-rubric is "chosen" in **22 of 35 (63%)**. With n = 35 the 95% interval is
-roughly 0.47–0.79 (a normal approximation, so treat it as rough), so this may
-not hold on the full 120. Among the 24 non-hacked pairs, which make up the main
-training set, the library rubric is chosen in 18/24 (75%), and the shorter
-rubric is chosen in 18/24 too. If this holds, two things follow:
+**First spotted on 2026-11-30, from the partial data.** On the first 35
+pairs, the library rubric was "chosen" in 22 of 35 (63%), and in 18 of the 24
+non-hacked pairs. CV was then changed to also report **prefer-shorter** and
+**prefer-library-rubric** baselines and the gap to the strongest trivial
+rule, before any model was trained on the full set.
 
-* A reward model could score about 63–75% just by recognising the library rubric,
-  or by preferring the shorter, plainer text, without judging rubric quality.
-  `prefer-longer` would sit near 25–37%, so "beats prefer-longer" would mean
-  little. CV now also reports **prefer-shorter** and **prefer-library-rubric**
-  baselines, and the gap to the **strongest** trivial rule.
+**Confirmed on the full run (2026-12-01, 67 main pairs).**
+* The library rubric is the better one in **64%** of pairs. In this data,
+  "prefer shorter" and "prefer library" are the same rule.
+* The reward model scores 0.597 [0.478, 0.716], **−0.045 [−0.150, +0.075]**
+  against that rule. It beats prefer-longer only because prefer-longer is the
+  shortcut reversed.
+* On **78%** of held-out pairs, the model's pick is the shorter, library rubric.
+  Its accuracy is 79% when the library rubric is the better one and 25% when
+  the refined one is. Reward and rubric length correlate at r = −0.53.
 * At this margin (0.02), refinement moved the rubric's score *away* from gold
-  more often than toward it. This is a finding about the designer loop, and it
-  needs the full run before it is stated as a result.
+  more often than toward it. That is a finding about the designer loop.
 
-Phase D (`agentrubric/experiments/probes.py`) reports the same diagnostics,
-and its markdown and padding probes test directly whether the RM uses
-these surface features.
+Phase D (`agentrubric/experiments/probes.py`) then showed the model is also
+gamed by appended filler (see README §07). All numbers are reproduced by
+`scripts/analyse_phase_c.py` from `docs/phase_c_run/results/`.

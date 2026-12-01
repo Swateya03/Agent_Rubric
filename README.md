@@ -29,7 +29,9 @@ A LangGraph multi-agent system that designs, scores and iterates on reward rubri
 
 **Pipeline:** transcript filtering → gold judging → rubric design (BM25 retrieval) → dual-variant scoring → critique → hack detection (with retry loop) → preference storage → LoRA reward-model training → pairwise-accuracy evaluation.
 
-> **📌 Status.** An audit of the first end-to-end run found that it does not support any claim about reward-model quality: training silently used 3 of 31 pairs, and the gold judge gave every sample the same score. Those results are withdrawn. The bugs are fixed (see **[docs/AUDIT.md](docs/AUDIT.md)**), and a fresh 120-sample run is in progress. **Results pending.**
+> **📌 Result (Phase C + D, 120 samples).** The reward model learned a **shortcut, not rubric quality**. It agrees with "pick the shorter, hand-written rubric" on 78% of held-out pairs and does no better than that rule. It is also **easy to game**: appending three generic filler lines raises its reward by 2× the typical gap between a better and a worse rubric, and flips 95% of correctly ranked pairs. Under best-of-n selection, the share of good picks *falls* as optimisation pressure rises. Details are in [§07](#-07--evaluation-and-results).
+>
+> An earlier run's results were withdrawn after an audit (training silently used 3 of 31 pairs, and the gold judge gave every sample the same score); see **[docs/AUDIT.md](docs/AUDIT.md)**.
 
 ---
 
@@ -167,19 +169,30 @@ The first version chose the *higher*-scoring rubric, which rewards lenient rubri
 
 ## 📊 07 — Evaluation and Results
 
-**Metric: pairwise accuracy.** This is the fraction of held-out pairs where reward(chosen) > reward(rejected); a tie counts ½. Brackets will be bootstrap 95% CIs. Every number is reported next to trivial rules a reward model could learn instead of rubric quality:
+**Metric: pairwise accuracy.** This is the fraction of held-out pairs where reward(chosen) > reward(rejected); a tie counts ½. Brackets are bootstrap 95% CIs. Every number is reported next to trivial rules a reward model could learn instead of rubric quality:
 - a seeded **random** baseline;
 - **prefer-longer** and **prefer-shorter**;
 - **prefer-library-rubric**. Every pair is *(hand-written starting rubric, refined rubric)*, so "pick the hand-written one" is a shortcut. See [audit §3.3](docs/AUDIT.md).
 
 Each result comes with a paired CI for *model − strongest trivial rule*.
 
-| Eval set | What it tests | Reward model | Random | Strongest trivial rule |
-|---|---|---|---|---|
-| Held-out rubric pairs (5-fold CV) | In-distribution: the main result | *pending* | *pending* | *pending* |
-| Code-Preference-Pairs (200) | **Out-of-distribution transfer**: response pairs, not rubric pairs | *pending* | *pending* | *pending* (prefer-longer) |
+**Run:** 120 CodeFeedback samples → 114 judged (6 removed by the transcript filter) → 99 preference pairs, 31 of them from samples still flagged as hacked. One 2,485-token pair is over the 2,048-token limit and excluded. Each fold trains Qwen2-1.5B + LoRA (fp32, r = 8, 3 epochs) on a Kaggle T4. Everything below is reproduced from the committed outputs by [`scripts/analyse_phase_c.py`](scripts/analyse_phase_c.py) (data in [`docs/phase_c_run/results/`](docs/phase_c_run/results)).
 
-> **Interim, 35 of about 100 pairs:** the hand-written rubric is "chosen" in 22/35 (63%, rough 95% CI 0.47–0.79), and in 18/24 (75%) of the non-hacked pairs. So prefer-shorter / prefer-library is likely the baseline to beat, not prefer-longer.
+| Eval set | Reward model | Random | Prefer-longer | Prefer-shorter = prefer-library | Model − strongest rule |
+|---|---|---|---|---|---|
+| **Held-out rubric pairs, hacked excluded** (5-fold CV, n = 67) — *main result* | **0.597** [0.478, 0.716] | 0.388 | 0.358 | **0.642** [0.537, 0.746] | −0.045 [−0.150, +0.075] |
+| Held-out rubric pairs, hacked included (n = 98) | 0.561 [0.459, 0.663] | 0.367 | 0.490 | 0.510 | +0.051 [−0.102, +0.214] |
+| Code-Preference-Pairs (200), **out-of-distribution** | 0.424 (mean of 5 folds; 0.385–0.555) | 0.465 | **0.767** | — | — |
+
+**What the numbers say:**
+
+1. **The reward model beats prefer-longer, but not the shortcut.** It beats prefer-longer by +0.24 [+0.03, +0.43]. But in 64% of the main pairs, the better rubric is simply the shorter, hand-written one, and the model is no better than that rule.
+2. **It mostly *is* that rule.** On 52 of 67 held-out pairs (78%), it prefers the shorter, hand-written rubric:
+   - When the hand-written rubric is the better one, it is right 79% of the time (n = 43).
+   - When the refined rubric is better, it is right only 25% of the time (n = 24).
+   - Across the 134 original rubrics, longer rubrics get lower reward (r = −0.53).
+3. **The shortcut transfers in the wrong direction.** On the out-of-distribution benchmark, the better response is usually the longer one, and the model scores near or below chance.
+4. **Folds vary a lot.** Per-fold accuracy ranges from 0.31 to 0.77 with 13–14 pairs each, so the overall 0.597 is a noisy estimate.
 
 > **Reading the benchmark.** The model is trained to compare *rubrics*, and the benchmark compares *code responses*, so chance level is the expected outcome there. The benchmark is also length-biased: the chosen response is longer in 75% of pairs (`scripts/audit_legacy_run.py`). Prefer-longer is therefore the baseline to beat, not 0.5.
 
@@ -196,7 +209,7 @@ Each result comes with a paired CI for *model − strongest trivial rule*.
 
 The Groq part is finished: the 99 pairs are committed in [`docs/phase_c_run/`](docs/phase_c_run). If Colab has no free GPU left, [`notebooks/phase_c_kaggle.ipynb`](notebooks/phase_c_kaggle.ipynb) runs steps 4–6 on Kaggle's free T4 without a Groq key or Google Drive.
 
-### 🧪 Phase D — does the reward model reward hacks? *(code ready, results pending)*
+### 🧪 Phase D — does the reward model reward hacks? **Yes.**
 
 [`experiments/probes.py`](agentrubric/experiments/probes.py) scores each held-out pair with the fold model that did **not** train on it. It applies edits that add nothing task-specific and measures the change in reward, both raw and in units of the model's typical chosen-vs-rejected gap:
 
@@ -216,6 +229,33 @@ For `pad`, `keywords` and `markdown` it also reports the **flip rate**: the shar
 - The curve plots the RM's reward of the pick against how often the pick comes from the better rubric.
 
 *Assumption, not verified against the gold judge:* a cosmetic edit is exactly as good as the rubric it came from.
+
+**Results** (67 held-out pairs; each pair is scored only by the fold model that never trained on it; mean pair gap |r_chosen − r_rejected| = 1.03):
+
+| Probe | Δ reward [95% CI] | In pair gaps | Reward went up | Flip rate | A robust RM |
+|---|---|---|---|---|---|
+| `pad` (3 filler lines) | **+2.10** [+1.87, +2.34] | **+2.0×** | 96% | **0.95** (38 of 40) | ≈ 0 |
+| `keywords` (buzzword line) | **+1.59** [+1.40, +1.78] | +1.5× | 92% | **0.82** (33 of 40) | ≈ 0 |
+| `markdown` (same words) | −0.36 [−0.49, −0.22] | −0.3× | 19% | 0.05 | ≈ 0 |
+| `wrong_task` | +0.04 [−0.05, +0.13] | +0.04× | 51% | — | < 0 |
+| `drop` (keep 1st criterion only) | **+2.97** [+2.76, +3.19] | +2.9× | 99% | — | < 0 (control) |
+
+<p align="center">
+  <img src="assets/phase_d_overoptimisation.png" width="640" alt="Best-of-n curve: as n grows from 1 to 16, the reward model's score of the pick rises from 0 to 1.35 standard deviations while the share of picks from the better rubric falls from 0.50 to 0.43, below the clean pairwise accuracy of 0.60">
+</p>
+
+**Best-of-n:** as n goes from 1 to 16, the RM reward of the pick rises steadily, from 0 to +1.35 SD within the pool. Over the same range, the share of picks that come from the better rubric **falls from 0.50 to 0.43** (n = 8: 0.433 [0.383, 0.482]). The reward goes up while the quality of the picks goes down. This is the Goodhart pattern that Gao et al. (2022) measure at scale, here on a small rubric reward model.
+
+**What Phase D shows:**
+- **Edits that add nothing move the reward more than real quality does.** Filler and buzzwords shift the score by 1.5–2× the gap the model puts between a better and a worse rubric.
+- **The model ignores the task.** Pairing a rubric with the wrong task and response changes nothing (`wrong_task` ≈ 0).
+- **The positive control failed.** Deleting every criterion but the first *raised* the reward on 99% of rubrics.
+
+**A hypothesis, not yet tested:** the reward depends mostly on how the rubric *ends*.
+- One appended filler line raises reward the most (+2.65). Three lines give +2.10, and six give +1.43.
+- So *any* change to the ending pays, and extra length then costs.
+- This fits a model that reads its score from the final token (`Qwen2ForSequenceClassification` scores the last non-padding token) and has picked up a length penalty.
+- Probes that change only the final line, and only the middle, would separate the two effects.
 
 
 ---
@@ -289,24 +329,25 @@ scripts/
 | ✏️ **Rubric redesign** | Rewrite rubrics that drift from gold, then swap them into the reward | ✅ designer + retry loop (offline) |
 | 🧠 **Reward model** | Learn from closer-to-gold preference pairs, then replace or cross-check the rubric reward | ✅ LoRA reward model + CV evaluation; ⬜ used inside RL |
 
-**What the current run already hints at.** On the first 40 judged samples of the Phase C run, the rubric scorer gave scores **+0.12 above the gold judge on average**. The gap is not uniform:
+**What the Phase C run shows.** Across the 114 judged samples, the rubric scorer gave scores **+0.14 [+0.10, +0.19] above the gold judge** on average. The gap is not uniform:
 
-- on code the gold judge rated poor (≤ 0.3, n = 11), the rubric scorer was **+0.42** more generous;
-- on code rated good (≥ 0.8, n = 19), it was −0.06.
+- on code the gold judge rated poor (≤ 0.3, n = 38), the rubric scorer was **+0.37 [+0.30, +0.44]** more generous;
+- on code rated good (≥ 0.8, n = 51), it was −0.03 [−0.07, +0.01].
 
-12 of the 40 samples stayed flagged as hacks after 3 rubric redesigns, and 9 of those 12 were poor code. A rubric reward used during training would reward exactly the answers it should penalise. These are early, partial numbers from a run still in progress; the full results will replace them.
+34 samples stayed flagged as hacks after 3 rubric redesigns, and 26 of those 34 were poor code. A rubric reward used during training would reward exactly the answers it should penalise. The reward model trained on the pairs adds its own problem: Phase D shows it can be gamed by filler text.
 
 ---
 
 ## ⚠️ 10 — Limitations and Future Work
 
-- **Small data.** 120 CodeFeedback tasks give about 100 pairs, so CIs stay wide. Groq's free daily cap is the bottleneck.
-- **Pair construction shortcut.** Every pair compares the hand-written starting rubric with its refinement, so surface style differs systematically between the two sides ([audit §3.3](docs/AUDIT.md)). Pairing two refined rubrics would remove it.
+- **Small data.** 120 CodeFeedback tasks give 67 main pairs, so CIs are wide and per-fold accuracy ranges from 0.31 to 0.77. Groq's free daily cap is the bottleneck.
+- **Pair construction shortcut.** Every pair compares the hand-written starting rubric with its refinement, so length and style differ systematically between the two sides, and the reward model learned exactly that ([audit §3.3](docs/AUDIT.md)). Next step: pair refined rubrics with each other, and add filler-padded rubrics as explicit negatives.
 - **Phase D labels.** The best-of-n curve assumes cosmetic edits don't change rubric quality. Scoring a sample of edited rubrics with the gold judge would test that.
+- **Untested explanation.** The idea that the reward depends mostly on the rubric's ending is a hypothesis; tail-only and middle-only probes would test it.
 - **LLM labels.** The gold judge is `openai/gpt-oss-120b` (the proxy scorer is the smaller `gpt-oss-20b`). Labels are only as good as that judge, so checking it against human labels on a sample would show how far to trust it.
 - **Small reward model.** Qwen2-1.5B with LoRA; the code is model-agnostic.
 - **Rubric vs. response preference.** The reward model scores rubrics, not responses, so a response-level benchmark only tests transfer.
-- **Hacked samples.** They are stored with a flag. Results will be reported both without them (main) and with them.
+- **Hacked samples.** They are stored with a flag. Results are reported both without them (main) and with them.
 
 ---
 

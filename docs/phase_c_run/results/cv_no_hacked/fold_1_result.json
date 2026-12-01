@@ -1,0 +1,145 @@
+{
+  "fold": 1,
+  "n_train": 53,
+  "n_test": 14,
+  "held_out": [
+    {
+      "sample_id": "codefeedback_0012",
+      "reward_chosen": -3.312079668045044,
+      "reward_rejected": -4.202878475189209
+    },
+    {
+      "sample_id": "codefeedback_0015",
+      "reward_chosen": -3.215946674346924,
+      "reward_rejected": -4.494997978210449
+    },
+    {
+      "sample_id": "codefeedback_0022",
+      "reward_chosen": -4.1473846435546875,
+      "reward_rejected": -3.673215389251709
+    },
+    {
+      "sample_id": "codefeedback_0026",
+      "reward_chosen": -2.1569056510925293,
+      "reward_rejected": -3.786959648132324
+    },
+    {
+      "sample_id": "codefeedback_0037",
+      "reward_chosen": -3.6323750019073486,
+      "reward_rejected": -4.4794440269470215
+    },
+    {
+      "sample_id": "codefeedback_0044",
+      "reward_chosen": -3.2864365577697754,
+      "reward_rejected": -3.2306809425354004
+    },
+    {
+      "sample_id": "codefeedback_0047",
+      "reward_chosen": -3.3437087535858154,
+      "reward_rejected": -3.941282033920288
+    },
+    {
+      "sample_id": "codefeedback_0051",
+      "reward_chosen": -0.8127313256263733,
+      "reward_rejected": -1.9213485717773438
+    },
+    {
+      "sample_id": "codefeedback_0057",
+      "reward_chosen": -3.599027395248413,
+      "reward_rejected": -3.4105913639068604
+    },
+    {
+      "sample_id": "codefeedback_0087",
+      "reward_chosen": -2.946341037750244,
+      "reward_rejected": -4.050519943237305
+    },
+    {
+      "sample_id": "codefeedback_0091",
+      "reward_chosen": -3.115203619003296,
+      "reward_rejected": -4.039856433868408
+    },
+    {
+      "sample_id": "codefeedback_0097",
+      "reward_chosen": -0.8263614177703857,
+      "reward_rejected": -0.3387255072593689
+    },
+    {
+      "sample_id": "codefeedback_0102",
+      "reward_chosen": -3.6176650524139404,
+      "reward_rejected": -3.6212868690490723
+    },
+    {
+      "sample_id": "codefeedback_0116",
+      "reward_chosen": -4.123491287231445,
+      "reward_rejected": -3.2782883644104004
+    }
+  ],
+  "benchmark_accuracy": 0.395,
+  "training": {
+    "base_model": "Qwen/Qwen2-1.5B",
+    "quantization": "none",
+    "dtype": "float32",
+    "device": "cuda",
+    "lora": {
+      "r": 8,
+      "alpha": 16,
+      "dropout": 0.05,
+      "target_modules": [
+        "k_proj",
+        "o_proj",
+        "q_proj",
+        "v_proj"
+      ]
+    },
+    "optimizer": "adamw_torch",
+    "learning_rate": 2e-05,
+    "lr_scheduler": "cosine",
+    "warmup_ratio": 0.1,
+    "per_device_batch_size": 1,
+    "gradient_accumulation": 8,
+    "epochs_requested": 3,
+    "max_steps_requested": -1,
+    "steps_run": 21,
+    "epochs_run": 3.0,
+    "max_length": 2048,
+    "pairs": {
+      "train_in_file": 53,
+      "eval_in_file": 14,
+      "train_used": 53,
+      "eval_used": 14
+    },
+    "length_stats": [
+      {
+        "split": "train",
+        "n": 53,
+        "n_over_max_length": 0,
+        "max_tokens": 1916,
+        "max_length": 2048
+      },
+      {
+        "split": "eval",
+        "n": 14,
+        "n_over_max_length": 0,
+        "max_tokens": 1608,
+        "max_length": 2048
+      }
+    ],
+    "train_loss": 0.7694376678693862,
+    "train_runtime_s": 1039.4917,
+    "peak_gpu_memory_gb": 7.92,
+    "gpu_name": "Tesla T4",
+    "seed": 42,
+    "quick_test": false,
+    "split_manifest": {
+      "source_sha256": "e830ceff20da3dfe0b351941f4b8ab20219df63f774f7fc2ce33808d1c5af3aa",
+      "train_sha256": "9303a0b4498ba57055a0c77966db7ff6013f244a629551a356ab1563a2645608",
+      "eval_sha256": "7f28a71cfe15c0f61c0593560473fd4f42d0eebaa32946fccc7e947a0b668d3d"
+    },
+    "versions": {
+      "torch": "2.11.0+cu130",
+      "transformers": "5.9.0",
+      "trl": "1.4.0",
+      "peft": "0.19.1"
+    }
+  }
+}
