@@ -25,7 +25,9 @@
 
 ---
 
-A LangGraph multi-agent system that designs, scores and iterates on reward rubrics for LLM outputs, flags rubric scores that drift from an independent gold judge (a reward-hacking signal), and turns the result into preference pairs for training a reward model.
+**The question:** when the reward signal is itself built by LLMs (a rubric plus a judge), where does it systematically misrepresent the task, and does a reward model trained on that signal inherit the errors? Anthropic lists this as an open problem: *"What do we do when our oversight signal systematically misrepresents the desired task?"* ([Recommended directions, 2025](https://alignment.anthropic.com/2025/recommended-directions)). AgentRubric is a small, fully reproducible testbed for it.
+
+A LangGraph multi-agent system designs, scores and iterates on reward rubrics for LLM outputs. It flags rubric scores that drift from an independent gold judge (a reward-hacking signal) and turns the result into preference pairs for training a reward model.
 
 **Pipeline:** transcript filtering → gold judging → rubric design (BM25 retrieval) → dual-variant scoring → critique → hack detection (with retry loop) → preference storage → LoRA reward-model training → pairwise-accuracy evaluation.
 
@@ -39,13 +41,24 @@ A LangGraph multi-agent system that designs, scores and iterates on reward rubri
 
 | Overview | Pipeline | Training & Evaluation | Project |
 |---|---|---|---|
-| [What this demonstrates](#-01--what-this-project-demonstrates) | [Multi-agent graph](#-03--multi-agent-orchestration) | [Preference labels](#-05--how-preference-pairs-are-labelled) | [Project structure](#-08--project-structure) |
+| [Research questions](#-01--research-questions) | [Multi-agent graph](#-03--multi-agent-orchestration) | [Preference labels](#-05--how-preference-pairs-are-labelled) | [Project structure](#-08--project-structure) |
 | [Quick start & commands](#-02--quick-start--commands) | [Components](#-04--project-components) | [Reward model training](#-06--reward-model-training) | [Audit](#-09--audit-of-the-first-run) |
-| [AgentRubric at scale *(concept)*](#-agentrubric-at-scale-concept) | | [Evaluation & results](#-07--evaluation-and-results) | [Limitations](#-10--limitations-and-future-work) · [References](#-11--references) |
+| [AgentRubric at scale *(concept)*](#-agentrubric-at-scale-concept) | | [Evaluation & results](#-07--evaluation-and-results) | [Limitations](#-10--limitations-and-future-work) · [Open questions](#-open-research-questions) · [References](#-11--references) |
 
 ---
 
-## 🏗 01 — What This Project Demonstrates
+## 🏗 01 — Research questions
+
+| # | Question | Answer from the 120-sample run | Where |
+|---|---|---|---|
+| **Q1** | **Does an LLM rubric grader systematically misrepresent the task?** | Yes, and in one direction. It scores **poor code +0.37 above the gold judge**, and good code about right (−0.03). 34 of 114 samples stayed flagged after 3 rubric redesigns, 26 of them poor code | [§ at scale](#-agentrubric-at-scale-concept) |
+| **Q2** | **Does a reward model trained on that signal learn the task, or a shortcut?** | A shortcut. It picks the shorter, hand-written rubric on **78%** of held-out pairs and does no better than that rule (0.597 vs 0.642) | [§07](#-07--evaluation-and-results), [audit §3.3](docs/AUDIT.md) |
+| **Q3** | **Can it be gamed by edits that add nothing?** | Yes. Three filler lines raise its reward by **2×** its real quality gap and flip **95%** of correct rankings. It also ignores which task it is grading | [Phase D](#-phase-d--does-the-reward-model-reward-hacks-yes) |
+| **Q4** | **Does optimising against it make outcomes worse?** | Yes, in miniature. Under best-of-n, its score for the pick keeps rising while good picks fall from **0.50 to 0.43**, the pattern [Gao et al. (2022)](https://arxiv.org/abs/2210.10760) measure at scale | [Phase D](#-phase-d--does-the-reward-model-reward-hacks-yes) |
+
+**Takeaway:** errors in an LLM-built reward signal are not random noise. They have a direction (leniency on poor work), a learnable surface form (length and style), and they compound when a reward model is trained on them and then optimised against.
+
+**How it is built:**
 
 | | Capability | Detail |
 |---|---|---|
@@ -348,6 +361,18 @@ scripts/
 - **Small reward model.** Qwen2-1.5B with LoRA; the code is model-agnostic.
 - **Rubric vs. response preference.** The reward model scores rubrics, not responses, so a response-level benchmark only tests transfer.
 - **Hacked samples.** They are stored with a flag. Results are reported both without them (main) and with them.
+
+---
+
+## ❓ Open research questions
+
+The next experiments, each one a direct follow-up to a result above:
+
+1. **Does training against a corrected signal fix it?** Anthropic suggests building testbeds that inject reward errors and test whether training against a corrected signal helps ([Recommended directions](https://alignment.anthropic.com/2025/recommended-directions)). Here the errors are natural, not injected. Next: retrain with refined-vs-refined pairs plus filler-padded negatives, and rerun Phase D.
+2. **What exactly does the reward model read?** One appended line moves its score more than six do. Probes that change only the rubric's final line, or only its middle, would separate an ending effect from a length penalty.
+3. **How good is the gold judge?** Every label traces back to `gpt-oss-120b`. Human labels on a sample would show how far to trust it, using the same held-out check as the [Reward Hacking Observatory](https://github.com/Swateya03/reward-hacking-observatory).
+4. **What happens under real RL?** Best-of-n is the simplest optimiser. A policy trained with RL against this reward model would show whether the filler exploit is found, and how fast. Penalising detected hacks during training can teach hacks the detector cannot see ([GRAFT, Oct 2026](https://alignment.anthropic.com/2026/graft/)).
+5. **Does it hold beyond code?** Rubric graders matter most where unit tests do not exist, such as medicine and science, where similar rubric exploitation has been reported ([Mahmoud et al., 2026](https://arxiv.org/abs/2605.12474)).
 
 ---
 
