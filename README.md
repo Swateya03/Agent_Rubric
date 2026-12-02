@@ -25,7 +25,7 @@
 
 ---
 
-**The question:** when the reward signal is itself built by LLMs (a rubric plus a judge), where does it systematically misrepresent the task, and does a reward model trained on that signal inherit the errors? Anthropic lists this as an open problem: *"What do we do when our oversight signal systematically misrepresents the desired task?"* ([Recommended directions, 2025](https://alignment.anthropic.com/2025/recommended-directions)). AgentRubric is a small, fully reproducible testbed for it.
+**The question:** when the reward signal is itself built by LLMs (a rubric plus a judge), where does it systematically misrepresent the task, and does a reward model trained on that signal inherit the errors? Anthropic lists this as an open problem: *"What do we do when our oversight signal systematically misrepresents the desired task?"* ([Recommended directions, 2025](https://alignment.anthropic.com/2025/recommended-directions)). AgentRubric is a small, fully reproducible testbed for it. The question has sharpened since: Anthropic found that RL on hackable environments produces a model that tries to satisfy its grader ([Training a Misaligned Reward Seeker, Sep 2026](https://alignment.anthropic.com/2026/reward-seeker/)), which makes it urgent to know how easily a grader can be satisfied without real quality. Phase D measures exactly that.
 
 A LangGraph multi-agent system designs, scores and iterates on reward rubrics for LLM outputs. It flags rubric scores that drift from an independent gold judge (a reward-hacking signal) and turns the result into preference pairs for training a reward model.
 
