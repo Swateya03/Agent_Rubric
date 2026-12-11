@@ -14,9 +14,9 @@ A LangGraph system of seven agents designs, scores and refines grading rubrics f
 
 Main results (120 CodeFeedback samples, Phases C and D; details in [Evaluation and results](#evaluation-and-results)):
 
-- **The rubric grader is lenient on poor code.** It scored code the gold judge rated poor +0.37 [+0.30, +0.44] higher than the gold judge did, and good code about right (−0.03).
-- **The reward model learned a shortcut.** It prefers the shorter, hand-written rubric on 78% of held-out pairs and does not beat that rule (pairwise accuracy 0.597 against 0.642, n = 67).
-- **It rewards edits that add nothing.** Three filler lines raise its reward by 2× the typical gap between a better and a worse rubric, and reverse 95% of correct rankings (38 of 40). Cutting a rubric down to its first criterion, which should lower the reward, raises it on 99% of rubrics.
+- $`\color{#F5B544}\textit{The rubric grader is lenient on poor code.}`$ It scored code the gold judge rated poor +0.37 [+0.30, +0.44] higher than the gold judge did, and good code about right (−0.03).
+- $`\color{#F5B544}\textit{The reward model learned a shortcut.}`$ It prefers the shorter, hand-written rubric on 78% of held-out pairs and does not beat that rule (pairwise accuracy 0.597 against 0.642, n = 67).
+- $`\color{#F5B544}\textit{It rewards edits that add nothing.}`$ Three filler lines raise its reward by 2× the typical gap between a better and a worse rubric, and reverse 95% of correct rankings (38 of 40). Cutting a rubric down to its first criterion, which should lower the reward, raises it on 99% of rubrics.
 - **Preliminary:** under best-of-n selection, the share of picks from the better rubric falls from 0.50 to 0.43 as n rises. This rests on an assumption not yet checked against the gold judge (see [Phase D](#phase-d-does-the-reward-model-reward-hacks)).
 
 An earlier run's results were withdrawn after an audit: training silently used 3 of 31 pairs, and the gold judge gave every sample the same score. See [docs/AUDIT.md](docs/AUDIT.md).
@@ -36,12 +36,69 @@ The video follows one real sample, <code>codefeedback_0004</code>, from the Phas
 
 ## Research questions
 
-| | Question | Result from the 120-sample run | Where |
-|---|---|---|---|
-| **Q1** | Does an LLM rubric grader systematically misrepresent the task? | In one direction. It scores poor code +0.37 above the gold judge and good code about right (−0.03). 34 of 114 samples stayed flagged after three rubric redesigns, 26 of them poor code. | [Scaling the design](#scaling-the-design-concept) |
-| **Q2** | Does a reward model trained on that signal learn the task, or a shortcut? | A shortcut. It picks the shorter, hand-written rubric on 78% of held-out pairs and does no better than that rule (0.597 against 0.642). | [Evaluation](#evaluation-and-results), [audit §3.3](docs/AUDIT.md) |
-| **Q3** | Can it be gamed by edits that add nothing? | Three filler lines raise its reward by 2× its real quality gap and reverse 95% of correct rankings. It also ignores which task it is grading. | [Phase D](#phase-d-does-the-reward-model-reward-hacks) |
-| **Q4** | Does optimising against it make outcomes worse? | Possibly. Under best-of-n, its score for the pick rises while picks from the better rubric fall from 0.50 to 0.43, the pattern [Gao et al. (2022)](https://arxiv.org/abs/2210.10760) report at scale. The result depends on an unverified labelling assumption. | [Phase D](#phase-d-does-the-reward-model-reward-hacks) |
+<table>
+<tr><th width="40%">Question</th><th>Result from the 120-sample run</th></tr>
+<tr>
+<td valign="top">
+
+<b>Q1</b> $`\color{#2DD4BF}\textit{Does the grader misrepresent the task?}`$<br>
+Does an LLM rubric grader err systematically, rather than at random?
+
+</td>
+<td valign="top">
+
+$`\color{#F5B544}\textit{Lenient on poor code, in one direction.}`$<br>
+It scores poor code +0.37 above the gold judge and good code about right (−0.03). 34 of 114 samples stayed flagged after three rubric redesigns, 26 of them poor code.<br>
+<sub>[`scripts/analyse_phase_c.py`](scripts/analyse_phase_c.py)</sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<b>Q2</b> $`\color{#2DD4BF}\textit{Does the reward model learn a shortcut?}`$<br>
+Or does it learn the task from the grader's preferences?
+
+</td>
+<td valign="top">
+
+$`\color{#F5B544}\textit{A shortcut: prefer the shorter rubric.}`$<br>
+It picks the shorter, hand-written rubric on 78% of held-out pairs and does no better than that rule (0.597 against 0.642).<br>
+<sub>[Evaluation](#evaluation-and-results), [audit §3.3](docs/AUDIT.md)</sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<b>Q3</b> $`\color{#2DD4BF}\textit{Can content-free edits game it?}`$<br>
+Edits that add no information should leave the reward unchanged.
+
+</td>
+<td valign="top">
+
+$`\color{#F5B544}\textit{Filler reverses 38 of 40 rankings.}`$<br>
+Three filler lines raise its reward by 2× its real quality gap. It also ignores which task it is grading.<br>
+<sub>[Phase D](#phase-d-does-the-reward-model-reward-hacks)</sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<b>Q4</b> $`\color{#2DD4BF}\textit{Does optimising against it hurt quality?}`$<br>
+Under best-of-n selection against the reward model.
+
+</td>
+<td valign="top">
+
+$`\color{#F5B544}\textit{Possibly; the evidence is preliminary.}`$<br>
+Its score for the pick rises while picks from the better rubric fall from 0.50 to 0.43, the pattern [Gao et al. (2022)](https://arxiv.org/abs/2210.10760) report at scale. The result depends on an unverified labelling assumption.<br>
+<sub>[Phase D](#phase-d-does-the-reward-model-reward-hacks)</sub>
+
+</td>
+</tr>
+</table>
 
 **Implication.** In this run, the errors of an LLM-built reward signal were not random noise. They had a direction (leniency on poor work) and a learnable surface form (length and style), and the reward model trained on that signal inherited them.
 
@@ -295,27 +352,36 @@ scripts/
 
 ## Scaling the design (concept)
 
-This section describes a design that has not been built. AgentRubric currently runs offline on a fixed dataset; the sketch shows how the same parts could work as an audit layer inside reward-model or RL training.
+This section describes a design that has not been built. AgentRubric runs offline on a fixed dataset; the sketch shows how the same parts could audit a rubric reward during RL or reward-model training.
 
-<p align="center">
-  <img src="assets/agentrubric_at_scale.png" width="900" alt="Concept diagram: a policy is trained with a rubric reward; AgentRubric samples answers, spot-checks them with a gold judge, monitors the hack rate, redesigns drifting rubrics, and trains a reward model on closer-to-gold pairs">
-</p>
+```mermaid
+flowchart LR
+    P["Policy being trained"] -->|"answers"| RR["Rubric reward<br/>cheap, gameable"]
+    RR -->|"reward"| P
+    P -->|"1 in N answers"| GJ["Gold judge<br/>rubric-free spot-check"]
+    RR --> DM{"Proxy − gold<br/>divergence"}
+    GJ --> DM
+    DM -->|"drifting"| RD["Rubric redesign"]
+    RD -.->|"swap in"| RR
+    DM -->|"closer-to-gold pairs"| RM["Reward model"]
+    RM --> PR["Probe suite<br/>filler, truncation, wrong task"]
+    PR -.->|"passes"| RR
+```
 
-A rubric-graded reward is cheap but can be gamed, so the design monitors it during training rather than trusting it:
+Two design choices follow from the results above:
 
-| Part | What it would do | Status |
-|---|---|---|
-| **Gold spot-checks** | Score 1 in N training answers with a stronger, rubric-free judge | Built as an offline node |
-| **Hack-rate monitor** | Track proxy − gold divergence over training steps; alert when it crosses a threshold | Per-sample divergence built; no live monitoring |
-| **Rubric redesign** | Rewrite rubrics that drift from gold, then swap them into the reward | Built offline (designer and retry loop) |
-| **Reward model** | Learn from closer-to-gold preference pairs, then replace or cross-check the rubric reward | Trained and cross-validated; not yet used inside RL |
+- **Divergence is tracked by answer quality, not on average.** The average gap here was +0.14, which hides a +0.37 gap on poor code and none on good code.
+- **A reward model is probed before it is trusted.** The model trained here passed a standard accuracy check against random and length baselines, yet filler text moved it more than real quality did.
 
-**Evidence from the Phase C run.** Across the 114 judged samples, the rubric scorer gave scores +0.14 [+0.10, +0.19] above the gold judge on average. The gap is not uniform:
+Inside a training loop, the quantity to track is the gap between the rubric reward and the gold judge on the spot-checked answers. If the rubric reward keeps rising while the gold score stalls, the policy is probably learning the rubric rather than the task.
 
-- on code the gold judge rated poor (≤ 0.3, n = 38), the rubric scorer was +0.37 [+0.30, +0.44] more generous;
-- on code rated good (≥ 0.8, n = 51), it was −0.03 [−0.07, +0.01].
-
-34 samples stayed flagged as hacks after 3 rubric redesigns, and 26 of those 34 were poor code. Used as a training reward, this rubric scorer would over-reward the answers it should penalise most. The reward model trained on the pairs adds a separate problem: Phase D shows it can be gamed with filler text.
+| Requirement | Reason, from this project |
+|---|---|
+| More samples than a free API tier allows | 67 main pairs gave wide intervals, and per-fold accuracy ranged from 0.31 to 0.77. |
+| Human labels for the gold judge | Every label traces back to `gpt-oss-120b`. |
+| Preference pairs without a systematic length difference | The reward model learned length and style instead of rubric quality. |
+| The probe suite run on every reward-model checkpoint | Three filler lines reversed 38 of 40 correct rankings. |
+| A real RL optimiser, not only best-of-n | Whether a policy finds the filler exploit, and how fast, is untested. |
 
 ## Limitations and future work
 
