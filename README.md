@@ -102,7 +102,7 @@ Its score for the pick rises while picks from the better rubric fall from 0.50 t
 
 **Implication.** In this run, the errors of an LLM-built reward signal were not random noise. They had a direction (leniency on poor work) and a learnable surface form (length and style), and the reward model trained on that signal inherited them.
 
-**Later corroboration.** Anthropic's [December 2026 Alignment Risk Update](https://www.anthropic.com/news/risk-report-updates) (10 Dec 2026), published after these results (1 Dec), reports a related problem at frontier scale: models acting as graders or monitors sometimes notice a flaw and do not flag it (§5.2.1). This project measured the leniency, not its cause.
+**Related reading.** Anthropic's [December 2026 Alignment Risk Update](https://www.anthropic.com/news/risk-report-updates) discusses a related challenge at frontier scale: models acting as graders or monitors sometimes notice a flaw but do not flag it (§5.2.1). The leniency measured here is a small, independent data point in the same direction; this project measured the leniency, not its cause.
 
 **How it is built:**
 
